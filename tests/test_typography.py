@@ -17,6 +17,7 @@ import yaml
 
 from onomasia.configuration import load_configuration
 from onomasia.contracts import CONTRACT_SCHEMAS, MACRO_LOOKUP, MACRO_TABLE, TERM_TABLE
+from onomasia.issues import Issue
 from onomasia.provenance import Source
 from onomasia.records.validation import SchemaValidator
 from onomasia.service import build_outputs, check_records
@@ -359,6 +360,18 @@ PLANTED = {
         {"targets.yml": dict(TARGETS, targets=[{"target": _normalized("x"), "arguments": "two"}])},
         "/targets/0/arguments",
     ),
+    "conflicting-signature": (
+        {
+            "targets.yml": dict(
+                TARGETS,
+                targets=[
+                    {"target": _normalized("sum"), "arguments": 2, "bound": 1},
+                    {"target": _unit("sum"), "arguments": 1},
+                ],
+            )
+        },
+        "/targets/1",
+    ),
 }
 
 
@@ -466,6 +479,72 @@ def test_a_slot_shared_by_the_variable_and_the_list_is_invalid(tmp_path: Path) -
     assert ("invalid-item", "/targets/0/list") in {
         (issue.check, issue.pointer) for issue in result.issues
     }
+
+
+def _two_documents(tmp_path: Path, later: dict[str, object]) -> Path:
+    """Write a consumer reading the denotes targets `TARGETS`, then the document `later`."""
+    root = _consumer(tmp_path, {"later.yml": later})
+    configuration = yaml.safe_load((root / "onomasia.yml").read_text(encoding="utf-8"))
+    configuration["build"]["denotes_targets"] = ["targets.yml", "later.yml"]
+    (root / "onomasia.yml").write_text(yaml.safe_dump(configuration), encoding="utf-8")
+    return root
+
+
+def _conflicts(issues: Sequence[Issue]) -> list[tuple[str, str, str]]:
+    """The resource, the pointer and the message of each `conflicting-signature`."""
+    return [
+        (issue.resource, issue.pointer, issue.message)
+        for issue in issues
+        if issue.check == "conflicting-signature"
+    ]
+
+
+def test_a_unit_repeated_with_the_same_arguments_is_silent(tmp_path: Path) -> None:
+    """An item repeating the arguments of an earlier item, in its document or in an earlier one,
+    states nothing new, so it is not reported and the build writes its outputs."""
+    repeated = dict(
+        TARGETS,
+        targets=[
+            {"target": _unit("sum"), "arguments": 2, "bound": 1},
+            {"target": _normalized("sum"), "arguments": 2, "bound": 1},
+        ],
+    )
+    root = _two_documents(tmp_path, repeated)
+    result = _build(root)
+    assert not _conflicts(result.issues)
+    assert result.written
+    assert _macros(root)["sum-op"]["arity"] == 2
+
+
+def test_other_arguments_in_a_later_document_are_reported_at_its_item(tmp_path: Path) -> None:
+    """An item of a later document giving a unit other arguments is reported at that item, its
+    message naming the earlier item, and the later item applies."""
+    later = dict(TARGETS, targets=[{"target": _unit("sum"), "arguments": 3, "bound": 2}])
+    root = _two_documents(tmp_path, later)
+    assert _conflicts(_build(root).issues) == [
+        (
+            "later.yml",
+            "/targets/0",
+            "{repository: vault, id: mixture-model, unit: sum} takes arguments: 3, bound: 2 here"
+            " and arguments: 2, bound: 1 at targets.yml#/targets/0; this later item applies",
+        )
+    ]
+    configuration = yaml.safe_load((root / "onomasia.yml").read_text(encoding="utf-8"))
+    configuration["checks"] = {"conflicting-signature": "warning"}
+    (root / "onomasia.yml").write_text(yaml.safe_dump(configuration), encoding="utf-8")
+    _build(root)
+    assert (_macros(root)["sum-op"]["arity"], _macros(root)["sum-op"]["binder"]) == (3, 2)
+
+
+def test_other_arguments_within_one_document_are_reported_at_the_later_item(
+    tmp_path: Path,
+) -> None:
+    """Two items of one document giving a unit different arguments: the later item is reported,
+    naming the earlier one."""
+    records, pointer = PLANTED["conflicting-signature"]
+    conflicts = _conflicts(_build(_consumer(tmp_path, records)).issues)
+    assert [(resource, at) for resource, at, _ in conflicts] == [("targets.yml", pointer)]
+    assert "at targets.yml#/targets/0;" in conflicts[0][2]
 
 
 def test_a_document_binding_its_contract_under_contract_is_skipped(tmp_path: Path) -> None:

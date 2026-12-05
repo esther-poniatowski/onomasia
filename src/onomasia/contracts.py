@@ -175,7 +175,23 @@ def _signature(item: Mapping[str, object]) -> TargetSignature:
     )
 
 
-def read_signatures(
+def _facts(signature: TargetSignature) -> str:
+    """Write the arguments of a unit as the fields of its item.
+
+    Examples
+    --------
+    >>> _facts(TargetSignature(2, 1, None)), _facts(TargetSignature(1, None, 1))
+    ('arguments: 2, bound: 1', 'arguments: 1, list: 1')
+    """
+    fields = [f"arguments: {signature.arguments}"]
+    if signature.bound is not None:
+        fields.append(f"bound: {signature.bound}")
+    if signature.items is not None:
+        fields.append(f"list: {signature.items}")
+    return ", ".join(fields)
+
+
+def read_signatures(  # pylint: disable=too-many-locals
     paths: Sequence[Path],
     root: Path,
     validator: SchemaValidator,
@@ -184,14 +200,18 @@ def read_signatures(
     repository: str | None,
 ) -> dict[Target, TargetSignature]:
     """Read the arguments of each unit from documents of denotes targets, keyed by the normalized
-    target of the unit, the later document winning.
+    target of the unit, the later item winning.
 
     A target without repository names a unit of the consumer, so it is normalized by
     ``repository``, the identifier of the repository of the consumer; it stays without repository
     when the consumer declares none, as the targets of its entries do. An invalid item is reported
-    and skipped, and the other items of its document stay."""
+    and skipped, and the other items of its document stay. An item giving a unit already read
+    other arguments is reported as `conflicting-signature`, naming the first item that gave the
+    former arguments, and its arguments replace them; an item repeating the same arguments is
+    silent."""
     reader = _Reader(root, validator, sink)
     signatures: dict[Target, TargetSignature] = {}
+    origins: dict[Target, str] = {}
     for path in paths:
         document = reader.read(path, DENOTES_TARGETS, "targets")
         if document is None:
@@ -205,8 +225,23 @@ def read_signatures(
                 pointer = f"/targets/{index}/{problem[0]}"
                 sink.report("invalid-item", document.resource, pointer, problem[1])
                 continue
-            target = Target.parse(dict(cast(Mapping[str, str], item["target"])))
-            signatures[target.normalized(repository)] = _signature(item)
+            target = Target.parse(dict(cast(Mapping[str, str], item["target"]))).normalized(
+                repository
+            )
+            signature = _signature(item)
+            former = signatures.get(target)
+            if former == signature:
+                continue
+            if former is not None:
+                sink.report(
+                    "conflicting-signature",
+                    document.resource,
+                    f"/targets/{index}",
+                    f"{target} takes {_facts(signature)} here and {_facts(former)} at "
+                    f"{origins[target]}; this later item applies",
+                )
+            signatures[target] = signature
+            origins[target] = f"{document.resource}#/targets/{index}"
     return signatures
 
 

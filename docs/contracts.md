@@ -52,7 +52,9 @@ A slot must lie between 1 and `arguments`, and `bound` and `list` must name two 
 - its binder is the slot `bound`;
 - its argument at the slot `list` holds all the items of the list, joined by the separator of the entry.
 
-For example, a union over an index set binds its index at slot 1 and takes its terms at slot 2, so it declares `arguments: 2`, `bound: 1` and `list: 2`. A unit absent from every document takes no argument, and passes unreported. For example, an entry designating the block anchor of a note takes no argument. When several documents name one unit, the later document wins. ^denotes-targets
+For example, a union over an index set binds its index at slot 1 and takes its terms at slot 2, so it declares `arguments: 2`, `bound: 1` and `list: 2`. A unit absent from every document takes no argument, and passes unreported. For example, an entry designating the block anchor of a note takes no argument. ^denotes-targets
+
+Several items may name one unit, in one document or in several documents. Onomasia reads the documents in the order of `build.denotes_targets`, and the items of a document in their order. An item repeating the three facts already read for its unit passes unreported, since it states nothing new. An item stating other facts is reported by the check `conflicting-signature` at that item, and its message names the first item that stated the former facts. The later item then applies, so a consumer lowering the check to a warning builds with the facts of the later item. ^repeated-units
 
 The *scope table* maps each audience to its `ancestors` and its `descendants`. Ekthesis decides which audiences are related, and the checks of texts apply the table as written. A lexical rule scoped to an audience binds a text when that audience appears in the row of the audience of the text, in three cases:
 

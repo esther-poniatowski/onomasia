@@ -190,7 +190,7 @@ A status declaring no `in_texts` admits the use of its terms and caps no rule, a
 The packaged file `data/defaults.yml` lists every check, with its default severity and its gloss. The checks fall in three groups. The command `onomasia build` runs the first two and writes the outputs. The command `onomasia check` runs all three and writes nothing, so a consumer whose check passes has a build that passes. The first group of checks reads the records, their compositions and the overlays. The second group reads the outputs declared by the configuration:
 
 - the checks of each macro table built for an output: `reserved-prefix`, `macro-name-collision`, `ambiguous-target`, `too-many-parameters`, `missing-separator` and `macro-cycle`;
-- the checks of the input documents, `invalid-contract` and `invalid-item`;
+- the checks of the input documents, `invalid-contract`, `invalid-item` and `conflicting-signature`;
 - the check of the outputs themselves, `unresolved-output`.
 
 The checks of the outputs see only the notations named by an output, so a notation named by no output escapes them.

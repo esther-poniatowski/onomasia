@@ -106,6 +106,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The new check `invalid-item` reports an item of an input document breaking its schema, or naming
   a slot outside its unit. Onomasia skips that item and keeps the other items. The check
   `invalid-contract` now covers the header of a document only.
+- **Breaking:** the new check `conflicting-signature`, an error by default, reports an item of the
+  denotes targets that gives a unit other arguments than an earlier item, in the same document or
+  in an earlier one. The finding lies at the later item and names the earlier item. The later item
+  still applies, as before. An item repeating the same arguments stays unreported. A build whose
+  denotes targets give one unit two different sets of arguments now fails.
 - **Breaking:** `dirty` in `sources` is true when the commit does not hold one of the files read
   to generate the document, and no longer when any file of the working tree changed. The method
   `sources` of a provenance receives the files read beside the root.
