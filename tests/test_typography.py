@@ -360,7 +360,7 @@ PLANTED = {
         {"targets.yml": dict(TARGETS, targets=[{"target": _normalized("x"), "arguments": "two"}])},
         "/targets/0/arguments",
     ),
-    "conflicting-signature": (
+    "conflicting-arguments": (
         {
             "targets.yml": dict(
                 TARGETS,
@@ -491,11 +491,11 @@ def _two_documents(tmp_path: Path, later: dict[str, object]) -> Path:
 
 
 def _conflicts(issues: Sequence[Issue]) -> list[tuple[str, str, str]]:
-    """The resource, the pointer and the message of each `conflicting-signature`."""
+    """The resource, the pointer and the message of each `conflicting-arguments`."""
     return [
         (issue.resource, issue.pointer, issue.message)
         for issue in issues
-        if issue.check == "conflicting-signature"
+        if issue.check == "conflicting-arguments"
     ]
 
 
@@ -530,7 +530,7 @@ def test_other_arguments_in_a_later_document_are_reported_at_its_item(tmp_path: 
         )
     ]
     configuration = yaml.safe_load((root / "onomasia.yml").read_text(encoding="utf-8"))
-    configuration["checks"] = {"conflicting-signature": "warning"}
+    configuration["checks"] = {"conflicting-arguments": "warning"}
     (root / "onomasia.yml").write_text(yaml.safe_dump(configuration), encoding="utf-8")
     _build(root)
     assert (_macros(root)["sum-op"]["arity"], _macros(root)["sum-op"]["binder"]) == (3, 2)
@@ -541,7 +541,7 @@ def test_other_arguments_within_one_document_are_reported_at_the_later_item(
 ) -> None:
     """Two items of one document giving a unit different arguments: the later item is reported,
     naming the earlier one."""
-    records, pointer = PLANTED["conflicting-signature"]
+    records, pointer = PLANTED["conflicting-arguments"]
     conflicts = _conflicts(_build(_consumer(tmp_path, records)).issues)
     assert [(resource, at) for resource, at, _ in conflicts] == [("targets.yml", pointer)]
     assert "at targets.yml#/targets/0;" in conflicts[0][2]

@@ -120,7 +120,7 @@ checks:
   invalid-item:
     severity: error
     gloss: an item of an input document breaks the schema of its contract, or names a slot that its unit cannot hold, so the item is skipped
-  conflicting-signature:
+  conflicting-arguments:
     severity: error
     gloss: an item of the denotes targets gives a unit other arguments than an earlier item, and the later item applies
   unresolved-output:

@@ -206,7 +206,7 @@ def read_signatures(  # pylint: disable=too-many-locals
     ``repository``, the identifier of the repository of the consumer; it stays without repository
     when the consumer declares none, as the targets of its entries do. An invalid item is reported
     and skipped, and the other items of its document stay. An item giving a unit already read
-    other arguments is reported as `conflicting-signature`, naming the first item that gave the
+    other arguments is reported as `conflicting-arguments`, naming the first item that gave the
     former arguments, and its arguments replace them; an item repeating the same arguments is
     silent."""
     reader = _Reader(root, validator, sink)
@@ -234,7 +234,7 @@ def read_signatures(  # pylint: disable=too-many-locals
                 continue
             if former is not None:
                 sink.report(
-                    "conflicting-signature",
+                    "conflicting-arguments",
                     document.resource,
                     f"/targets/{index}",
                     f"{target} takes {_facts(signature)} here and {_facts(former)} at "
