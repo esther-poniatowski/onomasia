@@ -30,8 +30,8 @@ def test_a_record_issue_is_located_by_its_pointer() -> None:
 
 def test_a_text_issue_is_located_by_its_typed_locus_and_line() -> None:
     issues = [
-        Issue("forbidden-form", Severity.ERROR, "note.md", "", "m", 3, "term:base", "neuron"),
-        Issue("entry-status", Severity.ERROR, "note.md", "", "m", 4, "symbol:mix", "\\onoW"),
+        Issue("forbidden-form", Severity.ERROR, "note.md", "", "m", 3, "term:base", "cluster"),
+        Issue("entry-status", Severity.ERROR, "note.md", "", "m", 4, "symbol:w", "\\onoW"),
     ]
     log = _log(issues)
     regions = [
@@ -39,12 +39,12 @@ def test_a_text_issue_is_located_by_its_typed_locus_and_line() -> None:
     ]
     assert regions == [{"startLine": 3}, {"startLine": 4}]
     assert identities(log) == [
-        "onomasia|forbidden-form|path:note.md|term:base|neuron",
-        "onomasia|entry-status|path:note.md|symbol:mix|\\onoW",
+        "onomasia|forbidden-form|path:note.md|term:base|cluster",
+        "onomasia|entry-status|path:note.md|symbol:w|\\onoW",
     ]
 
 
 def test_a_record_of_another_repository_keeps_its_resource() -> None:
-    issue = Issue("schema-violation", Severity.ERROR, "mixture:notation.yml", "/id", "bad")
+    issue = Issue("schema-violation", Severity.ERROR, "plane:notation.yml", "/id", "bad")
     log = _log([issue])
-    assert identities(log) == ["onomasia|schema-violation|path:mixture:notation.yml|/id"]
+    assert identities(log) == ["onomasia|schema-violation|path:plane:notation.yml|/id"]

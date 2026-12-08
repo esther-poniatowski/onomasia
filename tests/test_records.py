@@ -30,7 +30,7 @@ CONFIGURATION = {
             "deprecated": {"requires_replacement": True},
         },
         "default_status": "in-use",
-        "contexts": {"register": ["formal", "informal"]},
+        "contexts": {"tone": ["formal", "informal"]},
         "relations": ["narrows"],
     },
 }
@@ -40,20 +40,20 @@ BASE_GLOSSARY = {
     "id": "base",
     "terms": {
         "curve": {"label": "curve", "gloss": "a one-dimensional set"},
-        "tuning-curve": {
-            "label": "tuning curve",
-            "gloss": "the response of a neuron to one feature",
-            "forms": ["tuning curves", {"regex": "tuning[- ]curves?"}],
-            "alternatives": [{"label": "response curve", "when": {"register": ["informal"]}}],
+        "closed-curve": {
+            "label": "closed curve",
+            "gloss": "a curve whose ends meet",
+            "forms": ["closed curves", {"regex": "closed[- ]curves?"}],
+            "alternatives": [{"label": "loop", "when": {"tone": ["informal"]}}],
             "relations": {"narrows": ["curve"]},
         },
     },
     "rules": {
-        "neural-code": {
-            "forms": ["neural code"],
-            "replace_with": [{"term": "tuning-curve"}, {"instruction": "name the code"}],
+        "vague-shape": {
+            "forms": ["vague shape"],
+            "replace_with": [{"term": "closed-curve"}, {"instruction": "name the shape"}],
             "reason": "too vague for this audience",
-            "audiences": ["ml"],
+            "audiences": ["novice"],
         }
     },
 }
@@ -67,7 +67,7 @@ PROJECT_GLOSSARY = {
             "label": "old name",
             "gloss": "a former name",
             "status": "deprecated",
-            "superseded_by": "tuning-curve",
+            "superseded_by": "closed-curve",
         },
         "manifold": {
             "label": "manifold",
@@ -79,19 +79,19 @@ PROJECT_GLOSSARY = {
 
 NOTATION = {
     "_schema": "onomasia:notation@1",
-    "id": "mixture",
+    "id": "plane",
     "classes": {"matrix": {"template": "\\boldsymbol{{{base}}}", "gloss": "a matrix in bold"}},
     "entries": {
-        "w-ff": {"denotes": "mixture:model.weights", "base": "W", "class": "matrix", "entry": True},
+        "w-x": {"denotes": "plane:model.values", "base": "W", "class": "matrix", "entry": True},
         "lam": {"gloss": "a free parameter", "body": "\\lambda"},
     },
 }
 
 OVERLAY = {
     "_schema": "onomasia:overlay@1",
-    "id": "poster",
-    "overlays": "mixture",
-    "entries": {"w-ff": {"base": "V"}},
+    "id": "variant",
+    "overlays": "plane",
+    "entries": {"w-x": {"base": "V"}},
 }
 
 
@@ -117,16 +117,16 @@ def _issues(root: Path) -> list[tuple[str, str, str]]:
 
 
 CLEAN = {
-    "lexicon/glossary-base.yml": BASE_GLOSSARY,
-    "projects/p/glossary.yml": PROJECT_GLOSSARY,
-    "projects/p/notation.yml": NOTATION,
-    "projects/p/overlay-poster.yml": OVERLAY,
+    "library/glossary-base.yml": BASE_GLOSSARY,
+    "notes/p/glossary.yml": PROJECT_GLOSSARY,
+    "notes/p/notation.yml": NOTATION,
+    "notes/p/overlay-variant.yml": OVERLAY,
 }
 
 
 def test_clean_consumer_reports_nothing_but_its_undeclared_entry(tmp_path: Path) -> None:
     assert _issues(_consumer(tmp_path, CLEAN)) == [
-        ("undeclared-entry", "projects/p/notation.yml", "/entries/lam")
+        ("undeclared-entry", "notes/p/notation.yml", "/entries/lam")
     ]
 
 
@@ -148,19 +148,17 @@ def test_fields_of_the_consumer_and_described_forms_are_admitted(tmp_path: Path)
     }
     notation = yaml.safe_load(yaml.safe_dump(NOTATION))
     notation["entries"]["lam"]["metadata"] = {"label": "a parameter", "space": "\\mathbb{R}"}
-    records = dict(
-        CLEAN, **{"projects/p/glossary.yml": glossary, "projects/p/notation.yml": notation}
-    )
+    records = dict(CLEAN, **{"notes/p/glossary.yml": glossary, "notes/p/notation.yml": notation})
     assert _issues(_consumer(tmp_path, records)) == [
-        ("undeclared-entry", "projects/p/notation.yml", "/entries/lam")
+        ("undeclared-entry", "notes/p/notation.yml", "/entries/lam")
     ]
 
 
 def test_described_expression_reports_its_defect_at_its_pattern(tmp_path: Path) -> None:
     glossary = yaml.safe_load(yaml.safe_dump(PROJECT_GLOSSARY))
     glossary["terms"]["manifold"]["forms"] = [{"regex": "(?P<m>manifolds)", "description": "d"}]
-    records = dict(CLEAN, **{"projects/p/glossary.yml": glossary})
-    assert ("invalid-form", "projects/p/glossary.yml", "/terms/manifold/forms/0/regex") in _issues(
+    records = dict(CLEAN, **{"notes/p/glossary.yml": glossary})
+    assert ("invalid-form", "notes/p/glossary.yml", "/terms/manifold/forms/0/regex") in _issues(
         _consumer(tmp_path, records)
     )
 
@@ -177,140 +175,136 @@ def _with(data: dict, path: list[str], value: object) -> dict:
 
 PLANTED = {
     "invalid-yaml": (
-        {"projects/p/glossary.yml": "terms: [unclosed"},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": "terms: [unclosed"},
+        "notes/p/glossary.yml",
         "",
     ),
     "duplicate-key": (
-        {"projects/p/glossary.yml": "_schema: x\n_schema: y\n"},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": "_schema: x\n_schema: y\n"},
+        "notes/p/glossary.yml",
         "",
     ),
     "unknown-format": (
-        {"projects/p/glossary.yml": {"_schema": "other@1", "id": "x"}},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": {"_schema": "other@1", "id": "x"}},
+        "notes/p/glossary.yml",
         "/_schema",
     ),
-    "wrong-format": ({"projects/p/glossary.yml": NOTATION}, "projects/p/glossary.yml", "/_schema"),
+    "wrong-format": ({"notes/p/glossary.yml": NOTATION}, "notes/p/glossary.yml", "/_schema"),
     "schema-violation": (
-        {"projects/p/glossary.yml": _with(PROJECT_GLOSSARY, ["terms", "manifold", "gloss"], 3)},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": _with(PROJECT_GLOSSARY, ["terms", "manifold", "gloss"], 3)},
+        "notes/p/glossary.yml",
         "/terms/manifold/gloss",
     ),
     "duplicate-record": (
-        {"projects/q/glossary.yml": _with(PROJECT_GLOSSARY, ["terms"], {})},
-        "projects/q/glossary.yml",
+        {"notes/q/glossary.yml": _with(PROJECT_GLOSSARY, ["terms"], {})},
+        "notes/q/glossary.yml",
         "/id",
     ),
     "unresolved-import": (
-        {"projects/p/glossary.yml": _with(PROJECT_GLOSSARY, ["imports"], [{"from": "absent"}])},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": _with(PROJECT_GLOSSARY, ["imports"], [{"from": "absent"}])},
+        "notes/p/glossary.yml",
         "/imports/0/from",
     ),
     # The cycle closes at the import of base by project, where it is reported.
     "import-cycle": (
-        {"lexicon/glossary-base.yml": _with(BASE_GLOSSARY, ["imports"], [{"from": "project"}])},
-        "projects/p/glossary.yml",
+        {"library/glossary-base.yml": _with(BASE_GLOSSARY, ["imports"], [{"from": "project"}])},
+        "notes/p/glossary.yml",
         "/imports/0/from",
     ),
     "import-conflict": (
         {
-            "lexicon/glossary-other.yml": {
+            "library/glossary-other.yml": {
                 "_schema": "onomasia:glossary@1",
                 "id": "other",
                 "terms": {"curve": {"label": "bend", "gloss": "another curve"}},
             },
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY, ["imports"], [{"from": "base"}, {"from": "other"}]
             ),
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/imports/1",
     ),
     "unresolved-import-entry": (
-        {"projects/p/glossary.yml": _with(PROJECT_GLOSSARY, ["imports", 0, "except"], ["absent"])},
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": _with(PROJECT_GLOSSARY, ["imports", 0, "except"], ["absent"])},
+        "notes/p/glossary.yml",
         "/imports/0/except",
     ),
     "duplicate-alias": (
         {
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY,
                 ["imports"],
                 [{"from": "base", "as": "b"}, {"from": "base", "as": "b"}],
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/imports/1/as",
     ),
     "duplicate-entry": (
         {
-            "projects/p/glossary.yml": _with(
-                PROJECT_GLOSSARY, ["rules"], {"manifold": BASE_GLOSSARY["rules"]["neural-code"]}
+            "notes/p/glossary.yml": _with(
+                PROJECT_GLOSSARY, ["rules"], {"manifold": BASE_GLOSSARY["rules"]["vague-shape"]}
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/rules/manifold",
     ),
     "unresolved-reference": (
         {
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY, ["terms", "manifold", "relations", "narrows"], ["b.absent"]
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/terms/manifold/relations/narrows",
     ),
     "unknown-status": (
-        {
-            "projects/p/glossary.yml": _with(
-                PROJECT_GLOSSARY, ["terms", "manifold", "status"], "draft"
-            )
-        },
-        "projects/p/glossary.yml",
+        {"notes/p/glossary.yml": _with(PROJECT_GLOSSARY, ["terms", "manifold", "status"], "draft")},
+        "notes/p/glossary.yml",
         "/terms/manifold/status",
     ),
     "missing-replacement": (
         {
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY, ["terms", "manifold", "status"], "deprecated"
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/terms/manifold",
     ),
     "unknown-context": (
         {
-            "lexicon/glossary-base.yml": _with(
+            "library/glossary-base.yml": _with(
                 BASE_GLOSSARY,
-                ["terms", "tuning-curve", "alternatives", 0, "when"],
-                {"register": ["casual"]},
+                ["terms", "closed-curve", "alternatives", 0, "when"],
+                {"tone": ["casual"]},
             )
         },
-        "lexicon/glossary-base.yml",
-        "/terms/tuning-curve/alternatives/0/when/register",
+        "library/glossary-base.yml",
+        "/terms/closed-curve/alternatives/0/when/tone",
     ),
     "unknown-relation": (
         {
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY, ["terms", "manifold", "relations"], {"broadens": ["b.curve"]}
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/terms/manifold/relations/broadens",
     ),
     "form-collision": (
         {
-            "projects/p/glossary.yml": _with(
-                PROJECT_GLOSSARY, ["terms", "manifold", "forms"], ["Tuning Curves"]
+            "notes/p/glossary.yml": _with(
+                PROJECT_GLOSSARY, ["terms", "manifold", "forms"], ["Closed Curves"]
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/terms/manifold",
     ),
     "rule-shadows-term": (
         {
-            "projects/p/glossary.yml": _with(
+            "notes/p/glossary.yml": _with(
                 PROJECT_GLOSSARY,
                 ["rules"],
                 {
@@ -322,56 +316,52 @@ PLANTED = {
                 },
             )
         },
-        "projects/p/glossary.yml",
+        "notes/p/glossary.yml",
         "/rules/no-manifold",
     ),
     "missing-body": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "lam", "body"], None)},
-        "projects/p/notation.yml",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "lam", "body"], None)},
+        "notes/p/notation.yml",
         "/entries/lam",
     ),
     "ambiguous-body": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "lam", "base"], "l")},
-        "projects/p/notation.yml",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "lam", "base"], "l")},
+        "notes/p/notation.yml",
         "/entries/lam",
     ),
     "body-collision": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "lam", "body"], "\\boldsymbol{W}")},
-        "projects/p/notation.yml",
-        "/entries/w-ff",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "lam", "body"], "\\boldsymbol{W}")},
+        "notes/p/notation.yml",
+        "/entries/w-x",
     ),
     "unneeded-overload": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "lam", "overloads"], ["w-ff"])},
-        "projects/p/notation.yml",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "lam", "overloads"], ["w-x"])},
+        "notes/p/notation.yml",
         "/entries/lam/overloads/0",
     ),
     "missing-gloss": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "lam", "gloss"], None)},
-        "projects/p/notation.yml",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "lam", "gloss"], None)},
+        "notes/p/notation.yml",
         "/entries/lam",
     ),
     "gloss-with-target": (
-        {"projects/p/notation.yml": _with(NOTATION, ["entries", "w-ff", "gloss"], "the weights")},
-        "projects/p/notation.yml",
-        "/entries/w-ff/gloss",
+        {"notes/p/notation.yml": _with(NOTATION, ["entries", "w-x", "gloss"], "the values")},
+        "notes/p/notation.yml",
+        "/entries/w-x/gloss",
     ),
     "unresolved-overlay": (
-        {"projects/p/overlay-poster.yml": _with(OVERLAY, ["overlays"], "absent")},
-        "projects/p/overlay-poster.yml",
+        {"notes/p/overlay-variant.yml": _with(OVERLAY, ["overlays"], "absent")},
+        "notes/p/overlay-variant.yml",
         "/overlays",
     ),
     "unknown-override": (
-        {"projects/p/overlay-poster.yml": _with(OVERLAY, ["entries"], {"absent": {"body": "x"}})},
-        "projects/p/overlay-poster.yml",
+        {"notes/p/overlay-variant.yml": _with(OVERLAY, ["entries"], {"absent": {"body": "x"}})},
+        "notes/p/overlay-variant.yml",
         "/entries/absent",
     ),
     "template-without-placeholder": (
-        {
-            "projects/p/notation.yml": _with(
-                NOTATION, ["classes", "matrix", "template"], "\\mathbf{W}"
-            )
-        },
-        "projects/p/notation.yml",
+        {"notes/p/notation.yml": _with(NOTATION, ["classes", "matrix", "template"], "\\mathbf{W}")},
+        "notes/p/notation.yml",
         "/classes/matrix/template",
     ),
 }
@@ -407,8 +397,8 @@ def test_collision_of_two_imports_is_reported_once_at_the_record_joining_them(
     tmp_path: Path,
 ) -> None:
     records = {
-        "glossary-a.yml": _glossary("a", {"gain": "gain"}),
-        "glossary-b.yml": _glossary("b", {"amplification": "gain"}),
+        "glossary-a.yml": _glossary("a", {"span": "span"}),
+        "glossary-b.yml": _glossary("b", {"breadth": "span"}),
         "glossary-c.yml": _glossary("c", {}, ["a", "b"]),
         "glossary-d.yml": _glossary("d", {}, ["c"]),
     }
@@ -419,11 +409,11 @@ def test_collision_of_two_imports_is_reported_once_at_the_record_joining_them(
 
 def test_collision_with_an_imported_term_is_reported_at_the_local_term(tmp_path: Path) -> None:
     records = {
-        "glossary-a.yml": _glossary("a", {"gain": "gain"}),
-        "glossary-c.yml": _glossary("c", {"amplification": "gain"}, ["a"]),
+        "glossary-a.yml": _glossary("a", {"span": "span"}),
+        "glossary-c.yml": _glossary("c", {"breadth": "span"}, ["a"]),
     }
     assert _issues(_consumer(tmp_path, records)) == [
-        ("form-collision", "glossary-c.yml", "/terms/amplification")
+        ("form-collision", "glossary-c.yml", "/terms/breadth")
     ]
 
 
@@ -433,11 +423,11 @@ def test_template_of_an_overlay_causing_a_collision_is_reported_at_the_overlay(
     notation = _with(NOTATION, ["entries", "lam", "body"], "\\mathbf{W}")
     overlay = {
         "_schema": "onomasia:overlay@1",
-        "id": "slides",
-        "overlays": "mixture",
+        "id": "sketch",
+        "overlays": "plane",
         "classes": {"matrix": {"template": "\\mathbf{{{base}}}"}},
     }
-    records = dict(CLEAN, **{"projects/p/notation.yml": notation, "overlay.yml": overlay})
+    records = dict(CLEAN, **{"notes/p/notation.yml": notation, "overlay.yml": overlay})
     collisions = [
         issue for issue in _issues(_consumer(tmp_path, records)) if issue[0] != "undeclared-entry"
     ]
@@ -445,7 +435,7 @@ def test_template_of_an_overlay_causing_a_collision_is_reported_at_the_overlay(
 
 
 def _overloading(**entries: dict) -> dict:
-    """Copy the notation, its entry lam printing the body of w-ff, and add entries."""
+    """Copy the notation, its entry lam printing the body of w-x, and add entries."""
     notation = _with(NOTATION, ["entries", "lam", "body"], "\\boldsymbol{W}")
     notation["entries"].update(entries)
     return notation
@@ -453,7 +443,7 @@ def _overloading(**entries: dict) -> dict:
 
 def _collisions(tmp_path: Path, notation: dict) -> list[tuple[str, str, str]]:
     """Return the issues of a consumer holding a notation, its undeclared entries left aside."""
-    records = dict(CLEAN, **{"projects/p/notation.yml": notation})
+    records = dict(CLEAN, **{"notes/p/notation.yml": notation})
     return [
         issue for issue in _issues(_consumer(tmp_path, records)) if issue[0] != "undeclared-entry"
     ]
@@ -461,23 +451,23 @@ def _collisions(tmp_path: Path, notation: dict) -> list[tuple[str, str, str]]:
 
 def test_declared_overload_admits_a_shared_body(tmp_path: Path) -> None:
     notation = _overloading()
-    notation["entries"]["lam"]["overloads"] = ["w-ff"]
+    notation["entries"]["lam"]["overloads"] = ["w-x"]
     assert _collisions(tmp_path, notation) == []
 
 
 def test_overload_with_one_entry_leaves_a_third_entry_colliding(tmp_path: Path) -> None:
-    third = {"gloss": "g", "body": "\\boldsymbol{W}", "overloads": ["w-ff"]}
+    third = {"gloss": "g", "body": "\\boldsymbol{W}", "overloads": ["w-x"]}
     notation = _overloading(v=third)
-    notation["entries"]["lam"]["overloads"] = ["w-ff"]
+    notation["entries"]["lam"]["overloads"] = ["w-x"]
     assert _collisions(tmp_path, notation) == [
-        ("body-collision", "projects/p/notation.yml", "/entries/v")
+        ("body-collision", "notes/p/notation.yml", "/entries/v")
     ]
 
 
 def test_overload_naming_no_entry_is_unresolved(tmp_path: Path) -> None:
     notation = _with(NOTATION, ["entries", "lam", "overloads"], ["absent"])
     assert _collisions(tmp_path, notation) == [
-        ("unresolved-reference", "projects/p/notation.yml", "/entries/lam/overloads/0")
+        ("unresolved-reference", "notes/p/notation.yml", "/entries/lam/overloads/0")
     ]
 
 
@@ -496,9 +486,9 @@ def test_bare_off_turns_a_check_off(tmp_path: Path) -> None:
 
 
 def test_overlay_changes_only_bodies_and_classes(tmp_path: Path) -> None:
-    overlay = _with(OVERLAY, ["entries", "w-ff"], {"name": "V"})
-    issues = _issues(_consumer(tmp_path, dict(CLEAN, **{"projects/p/overlay-poster.yml": overlay})))
-    assert ("schema-violation", "projects/p/overlay-poster.yml", "/entries/w-ff") in issues
+    overlay = _with(OVERLAY, ["entries", "w-x"], {"name": "V"})
+    issues = _issues(_consumer(tmp_path, dict(CLEAN, **{"notes/p/overlay-variant.yml": overlay})))
+    assert ("schema-violation", "notes/p/overlay-variant.yml", "/entries/w-x") in issues
 
 
 @pytest.mark.parametrize(
@@ -541,7 +531,7 @@ def test_cli_exits_with_the_status_of_the_issues(tmp_path: Path) -> None:
 
     root = _consumer(tmp_path, CLEAN)
     assert CliRunner().invoke(app, ["check", "--root", str(root)]).exit_code == 0
-    planted = dict(CLEAN, **{"projects/p/glossary.yml": "terms: [unclosed"})
+    planted = dict(CLEAN, **{"notes/p/glossary.yml": "terms: [unclosed"})
     result = CliRunner().invoke(app, ["check", "--root", str(_consumer(tmp_path, planted))])
     assert result.exit_code == 1 and "invalid-yaml" in result.output
     missing = CliRunner().invoke(app, ["check", "--root", str(tmp_path / "absent")])
@@ -557,7 +547,7 @@ def test_cli_writes_a_findings_log_in_the_profile(tmp_path: Path) -> None:
 
     from onomasia.cli import app
 
-    planted = dict(CLEAN, **{"projects/p/glossary.yml": "terms: [unclosed"})
+    planted = dict(CLEAN, **{"notes/p/glossary.yml": "terms: [unclosed"})
     root = _consumer(tmp_path, planted)
     for command in ("check", "build"):
         output = tmp_path / "logs" / f"{command}.sarif"
@@ -565,7 +555,7 @@ def test_cli_writes_a_findings_log_in_the_profile(tmp_path: Path) -> None:
         assert CliRunner().invoke(app, arguments).exit_code == 1
         log = json.loads(output.read_text(encoding="utf-8"))
         assert violations(log) == []
-        assert "onomasia|invalid-yaml|path:projects/p/glossary.yml" in identities(log)
+        assert "onomasia|invalid-yaml|path:notes/p/glossary.yml" in identities(log)
     stopped = tmp_path / "logs" / "stopped.sarif"
     arguments = [
         "check",

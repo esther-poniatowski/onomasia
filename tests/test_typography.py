@@ -40,7 +40,7 @@ ANAGRAPHE = "_schema: anagraphe:configuration@3\nrepository:\n  id: vault\n"
 
 def _unit(unit: str) -> dict[str, str]:
     """Write the target of a unit of the model record of the consumer, without its repository."""
-    return {"id": "mixture-model", "unit": unit}
+    return {"id": "example-model", "unit": unit}
 
 
 def _normalized(unit: str) -> dict[str, str]:
@@ -50,11 +50,11 @@ def _normalized(unit: str) -> dict[str, str]:
 
 NOTATION = {
     "_schema": "onomasia:notation@2",
-    "id": "mixture",
+    "id": "plane",
     "classes": {"matrix": {"template": "\\boldsymbol{{{base}}}"}},
     "entries": {
-        "w-ff": {"denotes": _unit("weights"), "base": "W", "class": "matrix"},
-        "w-entry": {"denotes": _unit("weight-entry"), "body": "W_{#1}", "entry": True},
+        "w-x": {"denotes": _unit("values"), "base": "W", "class": "matrix"},
+        "w-entry": {"denotes": _unit("value-entry"), "body": "W_{#1}", "entry": True},
         "sum-op": {"denotes": _unit("sum"), "body": "\\sum_{#1} #2"},
         "set-of": {"denotes": _unit("set"), "body": "\\{#1\\}", "separator": ","},
         "lam": {"gloss": "a free parameter", "body": "\\lambda", "name": "lam"},
@@ -63,18 +63,16 @@ NOTATION = {
 
 OVERLAY = {
     "_schema": "onomasia:overlay@1",
-    "id": "poster",
-    "overlays": "mixture",
+    "id": "variant",
+    "overlays": "plane",
     "classes": {"matrix": {"template": "\\mathbf{{{base}}}"}},
-    "entries": {"w-ff": {"base": "V"}},
+    "entries": {"w-x": {"base": "V"}},
 }
 
 GLOSSARY = {
     "_schema": "onomasia:glossary@1",
     "id": "base",
-    "terms": {
-        "gain": {"label": "gain", "gloss": "a factor scaling a response", "forms": ["gains"]}
-    },
+    "terms": {"span": {"label": "span", "gloss": "a measure across a shape", "forms": ["spans"]}},
 }
 
 TARGETS = {
@@ -89,19 +87,19 @@ TARGETS = {
 OUTPUTS = [
     {
         "product": "macro-table",
-        "notations": ["mixture"],
-        "overlays": ["poster"],
+        "notations": ["plane"],
+        "overlays": ["variant"],
         "path": "out/table.yml",
     },
-    {"product": "macro-lookup", "notations": ["mixture"], "path": "out/lookup.yml"},
+    {"product": "macro-lookup", "notations": ["plane"], "path": "out/lookup.yml"},
     {"product": "term-table", "glossary": "base", "path": "out/terms.yml"},
-    {"product": "latex-package", "notations": ["mixture"], "path": "out/mixture.sty"},
-    {"product": "mathjax-preamble", "notations": ["mixture"], "path": "out/preamble.sty"},
+    {"product": "latex-package", "notations": ["plane"], "path": "out/plane.sty"},
+    {"product": "mathjax-preamble", "notations": ["plane"], "path": "out/preamble.sty"},
     {
         "product": "python-expander",
-        "notations": ["mixture"],
-        "overlays": ["poster"],
-        "path": "out/poster_notation.py",
+        "notations": ["plane"],
+        "overlays": ["variant"],
+        "path": "out/variant_notation.py",
     },
 ]
 
@@ -199,16 +197,16 @@ def test_sources_of_a_build_publish_no_user_information(tmp_path: Path) -> None:
 
 def test_term_table_writes_described_forms_without_their_descriptions(tmp_path: Path) -> None:
     glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
-    glossary["terms"]["gain"]["forms"] = [
-        "gains",
-        {"literal": "gain factor", "description": "a compound"},
-        {"regex": "gains? of", "description": "a construction"},
+    glossary["terms"]["span"]["forms"] = [
+        "spans",
+        {"literal": "span factor", "description": "a compound"},
+        {"regex": "spans? of", "description": "a construction"},
     ]
     root = _consumer(tmp_path, {"glossary.yml": glossary})
     _build(root)
     data = yaml.safe_load((root / "out" / "terms.yml").read_text(encoding="utf-8"))
     assert list(SchemaValidator().contract_errors(CONTRACT_SCHEMAS[TERM_TABLE], data)) == []
-    assert data["terms"][0]["forms"] == ["gain", "gains", "gain factor", {"regex": "gains? of"}]
+    assert data["terms"][0]["forms"] == ["span", "spans", "span factor", {"regex": "spans? of"}]
 
 
 def test_macro_table_takes_arguments_from_the_targets(tmp_path: Path) -> None:
@@ -222,7 +220,7 @@ def test_macro_table_takes_arguments_from_the_targets(tmp_path: Path) -> None:
     assert (entries["set-of"]["arity"], entries["set-of"]["separator"]) == (1, ",")
     assert (entries["set-of"]["list"], entries["sum-op"]["list"]) == (1, None)
     assert (entries["w-entry"]["arity"], entries["w-entry"]["entry"]) == (0, True)
-    assert entries["w-ff"]["body"] == "\\mathbf{V}" and entries["w-ff"]["name"] == "onowFf"
+    assert entries["w-x"]["body"] == "\\mathbf{V}" and entries["w-x"]["name"] == "onowX"
 
 
 def test_lookup_names_each_declared_unit(tmp_path: Path) -> None:
@@ -232,8 +230,8 @@ def test_lookup_names_each_declared_unit(tmp_path: Path) -> None:
     assert targets == [
         {"target": _normalized("set"), "name": "onosetOf"},
         {"target": _normalized("sum"), "name": "onosumOp"},
-        {"target": _normalized("weight-entry"), "name": "onowEntry"},
-        {"target": _normalized("weights"), "name": "onowFf"},
+        {"target": _normalized("value-entry"), "name": "onowEntry"},
+        {"target": _normalized("values"), "name": "onowX"},
     ]
 
 
@@ -244,7 +242,7 @@ def test_macro_table_writes_the_normalized_target_or_null(tmp_path: Path) -> Non
         entry["id"]: entry["target"]
         for entry in yaml.safe_load((root / "out" / "table.yml").read_text())["entries"]
     }
-    assert entries["w-ff"] == _normalized("weights") and entries["lam"] is None
+    assert entries["w-x"] == _normalized("values") and entries["lam"] is None
 
 
 def test_denotes_target_without_repository_names_a_unit_of_the_consumer(tmp_path: Path) -> None:
@@ -271,9 +269,9 @@ def test_target_with_its_repository_written_matches_the_same_unit(tmp_path: Path
         for entry in yaml.safe_load((root / "out" / "table.yml").read_text())["entries"]
     }
     assert (entries["sum-op"]["arity"], entries["sum-op"]["binder"]) == (2, 1)
-    clash = _notation(other={"denotes": _normalized("weights"), "body": "o"})
+    clash = _notation(other={"denotes": _normalized("values"), "body": "o"})
     issues = _build(_consumer(tmp_path, {"notation.yml": clash})).issues
-    assert ("ambiguous-target", "/entries/w-ff") in {
+    assert ("ambiguous-target", "/entries/w-x") in {
         (issue.check, issue.pointer) for issue in issues
     }
 
@@ -281,21 +279,21 @@ def test_target_with_its_repository_written_matches_the_same_unit(tmp_path: Path
 def test_latex_package_defines_each_macro_once(tmp_path: Path) -> None:
     root = _consumer(tmp_path, {})
     _build(root)
-    lines = (root / "out" / "mixture.sty").read_text(encoding="utf-8").splitlines()
-    assert lines[1:3] == ["\\NeedsTeXFormat{LaTeX2e}", "\\ProvidesPackage{mixture}"]
+    lines = (root / "out" / "plane.sty").read_text(encoding="utf-8").splitlines()
+    assert lines[1:3] == ["\\NeedsTeXFormat{LaTeX2e}", "\\ProvidesPackage{plane}"]
     assert lines[3:] == [
         "\\newcommand{\\lam}{\\lambda}",
         "\\newcommand{\\onosetOf}[1]{\\{#1\\}}",
         "\\newcommand{\\onosumOp}[2]{\\sum_{#1} #2}",
         "\\newcommand{\\onowEntry}[1][]{W_{#1}}",
-        "\\newcommand{\\onowFf}{\\boldsymbol{W}}",
+        "\\newcommand{\\onowX}{\\boldsymbol{W}}",
     ]
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("\\onowFf", "\\mathbf{V}"),
+        ("\\onowX", "\\mathbf{V}"),
         ("\\onowEntry[ij] + \\lam", "W_{ij} + \\lambda"),
         ("\\onowEntry + 1", "W_{} + 1"),
         ("\\onosumOp{i}{x_i}", "\\sum_{i} x_i"),
@@ -307,7 +305,7 @@ def test_latex_package_defines_each_macro_once(tmp_path: Path) -> None:
 def test_generated_expander_expands_the_macros(tmp_path: Path, text: str, expected: str) -> None:
     root = _consumer(tmp_path, {})
     _build(root)
-    assert _expander(root / "out" / "poster_notation.py").expand(text) == expected
+    assert _expander(root / "out" / "variant_notation.py").expand(text) == expected
 
 
 def _notation(**entries: object) -> dict:
@@ -327,13 +325,13 @@ PLANTED = {
         "/entries/mu",
     ),
     "ambiguous-target": (
-        {"notation.yml": _notation(v={"denotes": _unit("weights"), "body": "v"})},
-        "/entries/w-ff",
+        {"notation.yml": _notation(v={"denotes": _unit("values"), "body": "v"})},
+        "/entries/w-x",
     ),
     "too-many-parameters": (
         {
             "targets.yml": dict(
-                TARGETS, targets=[{"target": _normalized("weight-entry"), "arguments": 9}]
+                TARGETS, targets=[{"target": _normalized("value-entry"), "arguments": 9}]
             )
         },
         "/entries/w-entry",
@@ -344,7 +342,7 @@ PLANTED = {
     ),
     "unnormalized-target": (
         {"anagraphe.yml": "_schema: anagraphe:configuration@3\n"},
-        "/entries/w-ff/denotes",
+        "/entries/w-x/denotes",
     ),
     "macro-cycle": (
         {
@@ -525,7 +523,7 @@ def test_other_arguments_in_a_later_document_are_reported_at_its_item(tmp_path: 
         (
             "later.yml",
             "/targets/0",
-            "{repository: vault, id: mixture-model, unit: sum} takes arguments: 3, bound: 2 here"
+            "{repository: vault, id: example-model, unit: sum} takes arguments: 3, bound: 2 here"
             " and arguments: 2, bound: 1 at targets.yml#/targets/0; this later item applies",
         )
     ]

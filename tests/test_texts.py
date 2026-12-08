@@ -47,22 +47,22 @@ GLOSSARY = {
     "_schema": "onomasia:glossary@1",
     "id": "base",
     "terms": {
-        "gain": {"label": "gain", "gloss": "g", "frames": ["~ of {input|stimulus} [in {}]"]},
-        "input": {"label": "input", "gloss": "g"},
-        "stimulus": {"label": "stimulus", "gloss": "g"},
+        "span": {"label": "span", "gloss": "g", "frames": ["~ of {segment|circle} [in {}]"]},
+        "segment": {"label": "segment", "gloss": "g"},
+        "circle": {"label": "circle", "gloss": "g"},
         "old-word": {
             "label": "oldword",
             "gloss": "g",
             "status": "superseded",
-            "superseded_by": "gain",
+            "superseded_by": "span",
         },
         "draft-word": {"label": "draftword", "gloss": "g", "status": "candidate"},
     },
     "rules": {
-        "no-regime": _rule(["regime"], exceptions=["learning regime"]),
-        "ml-only": _rule(["neural code"], audiences=["ml"]),
-        "physics-only": _rule(["field"], audiences=["physics"]),
-        "soft": _rule(["population"], severity="warning"),
+        "no-region": _rule(["region"], exceptions=["feasible region"]),
+        "novice-only": _rule(["vague shape"], audiences=["novice"]),
+        "expert-only": _rule(["field"], audiences=["expert"]),
+        "soft": _rule(["cluster"], severity="warning"),
         "draft-rule": _rule(["proposedban"], status="candidate"),
         "retired-rule": _rule(["retired"], status="superseded"),
     },
@@ -86,13 +86,13 @@ NOTATION = {
 NOTE = """---
 title: a
 ---
-The gain of the input in V1 is stable.
-The gain drifts.
-A learning regime differs from a regime.
-The neural code of the gain of a stimulus.
-A field and a population.
+The span of the segment in R2 is stable.
+The span drifts.
+A feasible region differs from a region.
+The vague shape of the span of a circle.
+A field and a cluster.
 An oldword, a draftword, a proposedban, a retired form.
-A `regime` in code and $regime$ in mathematics.
+A `region` in code and $region$ in mathematics.
 Math: $\\onooldX + \\Wm + \\onomissing + \\boldsymbol{W}$.
 """
 
@@ -101,7 +101,7 @@ FILES: dict[str, object] = {
     "onomasia.yml": CONFIGURATION,
     "records/base.glossary.yml": GLOSSARY,
     "records/base.notation.yml": NOTATION,
-    "notes/_index.md": "---\nglossary: base\nnotation: base\naudiences: [ml]\n---\n# Notes\n",
+    "notes/_index.md": "---\nglossary: base\nnotation: base\naudiences: [novice]\n---\n# Notes\n",
     "notes/a.md": NOTE,
 }
 
@@ -163,7 +163,7 @@ def test_scope_table_extends_the_audiences_of_a_text(tmp_path: Path) -> None:
     table = {
         "_schema": "onomasia:scope-table@1",
         "sources": [],
-        "audiences": {"ml": {"ancestors": ["physics"], "descendants": []}},
+        "audiences": {"novice": {"ancestors": ["expert"], "descendants": []}},
     }
     configuration = {
         **CONFIGURATION,
@@ -177,18 +177,18 @@ def test_scope_table_extends_the_audiences_of_a_text(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("frame", "text", "admitted"),
     [
-        ("[the] ~", "The gain rises.", True),
-        ("~ of {}", "The gain of noise.", True),
-        ("~ of {input}", "The gain of the noisy input.", False),
-        ("~ of {input}", "The gain of\nthe input.", True),
-        ("~ of {input}", "The gain of\n\nthe input.", False),
+        ("[the] ~", "The span rises.", True),
+        ("~ of {}", "The span of noise.", True),
+        ("~ of {segment}", "The span of the noisy segment.", False),
+        ("~ of {segment}", "The span of\nthe segment.", True),
+        ("~ of {segment}", "The span of\n\nthe segment.", False),
     ],
 )
 def test_frame_admits_its_constructions(
     tmp_path: Path, frame: str, text: str, admitted: bool
 ) -> None:
     glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
-    glossary["terms"]["gain"]["frames"] = [frame]
+    glossary["terms"]["span"]["frames"] = [frame]
     root = _consumer(tmp_path, {"records/base.glossary.yml": glossary, "notes/a.md": text})
     mismatches = [issue for issue in _issues(root) if issue[2] == "frame-mismatch"]
     assert (mismatches == []) is admitted
@@ -255,13 +255,13 @@ def _messages(root: Path) -> list[str]:
 
 def test_messages_name_the_replacements(tmp_path: Path) -> None:
     messages = _messages(_consumer(tmp_path))
-    assert any("'oldword' is the term old-word" in m and m.endswith("write gain") for m in messages)
+    assert any("'oldword' is the term old-word" in m and m.endswith("write span") for m in messages)
     assert any(
         m.startswith("\\onooldX prints the entry old-x") and m.endswith("write \\Wm")
         for m in messages
     )
     assert any(
-        "'regime' is forbidden by no-regime" in m and "write rephrase" in m for m in messages
+        "'region' is forbidden by no-region" in m and "write rephrase" in m for m in messages
     )
 
 
@@ -269,23 +269,23 @@ def test_described_forms_match_and_conditions_reach_the_advice(tmp_path: Path) -
     glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
     glossary["rules"] = {
         "no-curve": {
-            "forms": [{"literal": "tuning curve", "description": "the compound"}],
+            "forms": [{"literal": "closed curve", "description": "the compound"}],
             "replace_with": [
-                {"term": "gain", "condition": "in the sense of a scaling"},
-                {"instruction": "write response profile", "condition": "for a profile"},
+                {"term": "span", "condition": "in the sense of an extent"},
+                {"instruction": "write edge profile", "condition": "for a profile"},
             ],
             "reason": "r",
             "exceptions": [
-                {"literal": "tuning curve shape", "description": "the shape of a figure"},
-                {"regex": "tuning curves? of V1", "description": "a recorded curve"},
+                {"literal": "closed curve shape", "description": "the shape of a figure"},
+                {"regex": "closed curves? of R2", "description": "a recorded curve"},
             ],
         }
     }
-    text = "A tuning curve.\nA tuning curve shape.\nA tuning curve of V1.\n"
+    text = "A closed curve.\nA closed curve shape.\nA closed curve of R2.\n"
     root = _consumer(tmp_path, {"records/base.glossary.yml": glossary, "notes/a.md": text})
     found = [m for m in _messages(root) if "forbidden by no-curve" in m]
     assert len(found) == 1
-    assert "write gain (in the sense of a scaling) or write response profile (for a profile)" in (
+    assert "write span (in the sense of an extent) or write edge profile (for a profile)" in (
         found[0]
     )
 
@@ -305,21 +305,21 @@ def _text(tmp_path: Path, text: str, **glossary_terms: object) -> list[tuple[int
 @pytest.mark.parametrize(
     ("text", "reported"),
     [
-        ("A tuning curve.", True),
-        ("A tuning\ncurve.", True),
-        ("> [!NOTE] Title\n> a tuning\n> curve\n", True),
-        ("A tuning $x$ curve.", False),
-        ("A tuning `x` curve.", False),
-        ("A tuning-curve shape.", False),
-        ("A tuning\u00a0curve.", True),
-        ("See [[tuning curve]].", True),
-        ("See [[notes|tuning curve]] and [x](tuning curve).", True),
-        ("See [x](<tuning curve>).", False),
+        ("A closed curve.", True),
+        ("A closed\ncurve.", True),
+        ("> [!NOTE] Title\n> a closed\n> curve\n", True),
+        ("A closed $x$ curve.", False),
+        ("A closed `x` curve.", False),
+        ("A closed-curve shape.", False),
+        ("A closed\u00a0curve.", True),
+        ("See [[closed curve]].", True),
+        ("See [[notes|closed curve]] and [x](closed curve).", True),
+        ("See [x](<closed curve>).", False),
     ],
 )
 def test_form_matches_in_prose_only(tmp_path: Path, text: str, reported: bool) -> None:
     glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
-    glossary["rules"] = {"no-curve": _rule(["tuning curve"])}
+    glossary["rules"] = {"no-curve": _rule(["closed curve"])}
     root = _consumer(tmp_path, {"records/base.glossary.yml": glossary, "notes/a.md": text})
     found = [issue for issue in _issues(root) if issue[2] == "forbidden-form"]
     assert bool(found) is reported
@@ -335,18 +335,18 @@ def test_callout_marker_is_no_prose(tmp_path: Path) -> None:
 
 def test_scoped_rule_binds_no_text_without_audiences(tmp_path: Path) -> None:
     index = "---\nglossary: base\nnotation: base\n---\n"
-    root = _consumer(tmp_path, {"notes/_index.md": index, "notes/a.md": "The neural code.\n"})
+    root = _consumer(tmp_path, {"notes/_index.md": index, "notes/a.md": "The vague shape.\n"})
     assert [issue for issue in _issues(root) if issue[2] == "forbidden-form"] == []
 
 
 @pytest.mark.parametrize(
     ("rule", "text", "count"),
     [
-        (_rule(["Gain"], case_sensitive=True), "gain and Gain.", 1),
-        (_rule([{"regex": "gains?"}]), "Gain and gains.", 2),
+        (_rule(["Span"], case_sensitive=True), "span and Span.", 1),
+        (_rule([{"regex": "spans?"}]), "Span and spans.", 2),
         (
-            _rule(["population"], exceptions=[{"regex": "(?i)population code"}]),
-            "A Population code.",
+            _rule(["cluster"], exceptions=[{"regex": "(?i)cluster code"}]),
+            "A Cluster code.",
             0,
         ),
     ],
@@ -371,39 +371,41 @@ def test_expression_matching_the_empty_string_is_rejected_and_not_matched(tmp_pa
 @pytest.mark.parametrize(
     ("frames", "forms", "text", "mismatches"),
     [
-        (["neural ~"], [], "Neural gain rises.", 0),
-        (["[the] ~ of {}"], [], "the gain of the gain of noise.", 0),
-        (["{} ~"], [], "input gain gain.", 0),
-        (["~ of {}"], ["gain field"], "The gain field of noise.", 0),
-        (["~ of {}"], [], "The gain of the.", 1),
-        (["~ ~"], [], "The gain rises.", 0),
-        (["~ of {input} [[in] {}]"], [], "The gain of the input in V1.", 0),
+        (["broad ~"], [], "Broad span rises.", 0),
+        (["[the] ~ of {}"], [], "the span of the span of noise.", 0),
+        (["{} ~"], [], "segment span span.", 0),
+        (["~ of {}"], ["span field"], "The span field of noise.", 0),
+        (["~ of {}"], [], "The span of the.", 1),
+        (["~ ~"], [], "The span rises.", 0),
+        (["~ of {segment} [[in] {}]"], [], "The span of the segment in R2.", 0),
     ],
 )
 def test_frames_admit_their_constructions(
     tmp_path: Path, frames: list[str], forms: list[str], text: str, mismatches: int
 ) -> None:
-    term = {"label": "gain", "gloss": "g", "frames": frames, "forms": forms}
-    found = _text(tmp_path, text, gain=term)
+    term = {"label": "span", "gloss": "g", "frames": frames, "forms": forms}
+    found = _text(tmp_path, text, span=term)
     assert len([check for _, check in found if check == "frame-mismatch"]) == mismatches
 
 
 def test_slot_term_keeps_its_own_case(tmp_path: Path) -> None:
-    gain = {"label": "gain", "gloss": "g", "frames": ["~ of {input}"]}
-    term = {"label": "Input", "gloss": "g", "case_sensitive": True}
-    found = _text(tmp_path, "The GAIN of the input. The gain of Input.", gain=gain, input=term)
+    span = {"label": "span", "gloss": "g", "frames": ["~ of {segment}"]}
+    term = {"label": "Segment", "gloss": "g", "case_sensitive": True}
+    found = _text(
+        tmp_path, "The SPAN of the segment. The span of Segment.", span=span, segment=term
+    )
     assert [check for _, check in found if check == "frame-mismatch"] == ["frame-mismatch"]
 
 
 def test_unbalanced_brace_of_a_frame_is_reported(tmp_path: Path) -> None:
-    glossary = _glossary(gain={"label": "gain", "gloss": "g", "frames": ["~ of {input"]})
+    glossary = _glossary(span={"label": "span", "gloss": "g", "frames": ["~ of {segment"]})
     root = _consumer(tmp_path, {"records/base.glossary.yml": glossary})
     assert (
         "records/base.glossary.yml",
         None,
         "invalid-frame",
         "error",
-        "/terms/gain/frames/0",
+        "/terms/span/frames/0",
     ) in _issues(root)
 
 
@@ -458,12 +460,12 @@ def test_raw_body_of_a_reported_entry_is_reported_with_its_replacement(tmp_path:
 def test_exception_reads_masked_mathematics_as_its_placeholder(tmp_path: Path) -> None:
     glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
     glossary["rules"] = {
-        "no-population": _rule(
-            ["population"],
-            exceptions=[{"regex": "population \\x00+", "description": "a named population"}],
+        "no-cluster": _rule(
+            ["cluster"],
+            exceptions=[{"regex": "cluster \\x00+", "description": "a named cluster"}],
         )
     }
-    text = "The population $p$ grows.\nA population grows.\n"
+    text = "The cluster $p$ grows.\nA cluster grows.\n"
     root = _consumer(tmp_path, {"records/base.glossary.yml": glossary, "notes/a.md": text})
     found = [issue[1] for issue in _issues(root) if issue[2] == "forbidden-form"]
     assert found == [2]

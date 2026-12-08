@@ -1,7 +1,7 @@
 """
 Tests of the imports across repositories, and of the targets of the notations.
 
-A consumer, `thesis`, imports glossaries and notations of two other repositories, `lexicon` and
+A consumer, `study`, imports glossaries and notations of two other repositories, `library` and
 `atlas`, whose states an in-memory provider of Anagraphe serves. The consumer declares both
 repositories under `resolution.repositories`, and a schema registry holding the packaged schemas of
 Onomasia, so that the resolver verifies the identifier and the contract of each record. The
@@ -44,13 +44,13 @@ from onomasia.provenance import Source
 from onomasia.records.validation import SCHEMA_FILES, SchemaValidator
 from onomasia.service import BuildResult, build_outputs
 
-CONSUMER = "thesis"
-LEXICON = "lexicon"
+CONSUMER = "study"
+LIBRARY = "library"
 ATLAS = "atlas"
-COMMITS = {LEXICON: "1" * 40, ATLAS: "2" * 40}
+COMMITS = {LIBRARY: "1" * 40, ATLAS: "2" * 40}
 """Commit selected for each repository by the resolution context of the consumer."""
 
-SOURCE = Source("https://example.org/thesis.git", "3" * 40, False)
+SOURCE = Source("https://example.org/study.git", "3" * 40, False)
 
 REGISTRY = "schemas/registry.yml"
 """Schema registry of the consumer, holding the packaged schemas of Onomasia."""
@@ -152,23 +152,23 @@ def _state(
     return files
 
 
-BASE = _glossary("base", {"curve": "curve", "gain": "gain"})
-CORE = _glossary("core", {"rate": "rate"})
+BASE = _glossary("base", {"curve": "curve", "span": "span"})
+CORE = _glossary("core", {"angle": "angle"})
 SHAPES = _glossary("shapes", {"torus": "torus"})
-PROJECT = _glossary("project", {"manifold": "manifold"}, [{"repository": LEXICON, "id": "base"}])
+PROJECT = _glossary("project", {"manifold": "manifold"}, [{"repository": LIBRARY, "id": "base"}])
 
 
 def _states(
-    lexicon: dict[str, object] | None = None,
+    library: dict[str, object] | None = None,
     atlas: dict[str, object] | None = None,
     **options: object,
 ) -> dict[str, dict[str, Blob]]:
     """Write the states of both repositories, each holding the records given, by path; the
-    options apply to the state of `lexicon`."""
+    options apply to the state of `library`."""
     return {
-        COMMITS[LEXICON]: _state(
-            LEXICON,
-            lexicon if lexicon is not None else {"base.yml": BASE},
+        COMMITS[LIBRARY]: _state(
+            LIBRARY,
+            library if library is not None else {"base.yml": BASE},
             **options,  # type: ignore[arg-type]
         ),
         COMMITS[ATLAS]: _state(ATLAS, atlas if atlas is not None else {"shapes.yml": SHAPES}),
@@ -258,8 +258,8 @@ def test_glossary_imports_a_glossary_of_another_repository(tmp_path: Path) -> No
     result = _build(root, MemoryProvider(_states()))
     assert result.issues == []
     assert _terms(root) == {
-        "curve": (LEXICON, "base.yml"),
-        "gain": (LEXICON, "base.yml"),
+        "curve": (LIBRARY, "base.yml"),
+        "span": (LIBRARY, "base.yml"),
         "manifold": (None, "glossary-project.yml"),
     }
 
@@ -270,21 +270,21 @@ def test_identifier_in_a_source_names_a_record_of_its_repository(tmp_path: Path)
     base = _glossary(
         "base", {"curve": "curve"}, ["core", {"id": "extra"}, {"repository": ATLAS, "id": "shapes"}]
     )
-    lexicon = {"base.yml": base, "core.yml": CORE, "extra.yml": _glossary("extra", {"slope": "s"})}
-    local_core = _glossary("core", {"local-rate": "local rate"})
+    library = {"base.yml": base, "core.yml": CORE, "extra.yml": _glossary("extra", {"slope": "s"})}
+    local_core = _glossary("core", {"local-angle": "local angle"})
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT, "glossary-core.yml": local_core})
-    assert _build(root, MemoryProvider(_states(lexicon))).issues == []
+    assert _build(root, MemoryProvider(_states(library))).issues == []
     assert _terms(root) == {
-        "curve": (LEXICON, "base.yml"),
+        "curve": (LIBRARY, "base.yml"),
         "manifold": (None, "glossary-project.yml"),
-        "rate": (LEXICON, "core.yml"),
-        "slope": (LEXICON, "extra.yml"),
+        "angle": (LIBRARY, "core.yml"),
+        "slope": (LIBRARY, "extra.yml"),
         "torus": (ATLAS, "shapes.yml"),
     }
 
 
 def test_target_in_a_source_names_a_repository_of_the_consumer_context(tmp_path: Path) -> None:
-    """A source of `lexicon` imports `{repository: thesis, id: local}`: the consumer itself, whose
+    """A source of `library` imports `{repository: study, id: local}`: the consumer itself, whose
     working tree holds the record, since its context selects no state of it."""
     base = _glossary("base", {"curve": "curve"}, [{"repository": CONSUMER, "id": "local"}])
     local = _glossary("local", {"own": "own"})
@@ -295,27 +295,27 @@ def test_target_in_a_source_names_a_repository_of_the_consumer_context(tmp_path:
 
 def test_repeated_source_is_read_once(tmp_path: Path) -> None:
     """`base` is reached three times: merged, under an alias, and through `shapes`."""
-    shapes = _glossary("shapes", {"torus": "torus"}, [{"repository": LEXICON, "id": "base"}])
+    shapes = _glossary("shapes", {"torus": "torus"}, [{"repository": LIBRARY, "id": "base"}])
     project = _glossary(
         "project",
         {"manifold": "manifold"},
         [
-            {"repository": LEXICON, "id": "base"},
-            {"from": {"repository": LEXICON, "id": "base"}, "as": "b"},
+            {"repository": LIBRARY, "id": "base"},
+            {"from": {"repository": LIBRARY, "id": "base"}, "as": "b"},
             {"repository": ATLAS, "id": "shapes"},
         ],
     )
     provider = CountingProvider(MemoryProvider(_states(atlas={"shapes.yml": shapes})))
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     assert _build(root, provider).issues == []
-    assert provider.reads[(COMMITS[LEXICON], "base.yml")] == 1
+    assert provider.reads[(COMMITS[LIBRARY], "base.yml")] == 1
     assert _terms(root)["torus"] == (ATLAS, "shapes.yml")
 
 
 @pytest.mark.parametrize(
     ("closing", "resource"),
     [
-        ({"repository": LEXICON, "id": "base"}, "atlas:shapes.yml"),
+        ({"repository": LIBRARY, "id": "base"}, "atlas:shapes.yml"),
         ({"repository": CONSUMER, "id": "project"}, "atlas:shapes.yml"),
     ],
 )
@@ -334,7 +334,7 @@ def test_conflicting_entries_of_two_sources_are_reported(tmp_path: Path) -> None
     project = _glossary(
         "project",
         {"manifold": "manifold"},
-        [{"repository": LEXICON, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
+        [{"repository": LIBRARY, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
     )
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     issues = _issues(root, MemoryProvider(_states(atlas={"shapes.yml": shapes})))
@@ -342,11 +342,11 @@ def test_conflicting_entries_of_two_sources_are_reported(tmp_path: Path) -> None
 
 
 def test_one_entry_reached_through_two_paths_is_no_conflict(tmp_path: Path) -> None:
-    shapes = _glossary("shapes", {"torus": "torus"}, [{"repository": LEXICON, "id": "base"}])
+    shapes = _glossary("shapes", {"torus": "torus"}, [{"repository": LIBRARY, "id": "base"}])
     project = _glossary(
         "project",
         {"manifold": "manifold"},
-        [{"repository": LEXICON, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
+        [{"repository": LIBRARY, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
     )
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     assert _issues(root, MemoryProvider(_states(atlas={"shapes.yml": shapes}))) == []
@@ -358,7 +358,7 @@ def test_source_breaking_its_schema_is_reported_in_it_and_left_unread(tmp_path: 
     issues = _issues(root, MemoryProvider(_states({"base.yml": broken})))
     assert issues == [
         ("unresolved-import", "glossary-project.yml", "/imports/0/from"),
-        ("schema-violation", "lexicon:base.yml", "/terms/curve"),
+        ("schema-violation", "library:base.yml", "/terms/curve"),
     ]
 
 
@@ -383,10 +383,10 @@ def test_source_read_without_the_schemas_of_its_contract(tmp_path: Path) -> None
     del configuration["targets"]["records"]
     (root / "anagraphe.yml").write_bytes(_yaml(configuration))
     assert _build(root, MemoryProvider(_states())).issues == []
-    assert _terms(root)["curve"] == (LEXICON, "base.yml")
+    assert _terms(root)["curve"] == (LIBRARY, "base.yml")
 
 
-def _target(identifier: str, repository: str = LEXICON) -> dict[str, str]:
+def _target(identifier: str, repository: str = LIBRARY) -> dict[str, str]:
     """Write the target of a record."""
     return {"repository": repository, "id": identifier}
 
@@ -401,8 +401,8 @@ PLANTED: dict[str, tuple[object, object, tuple[str, str]]] = {
     # Each case: the source imported by `project`, the states, and the location of the issue.
     "unknown-repository": (_target("base", "nowhere"), _states(), PROJECT_AT),
     "renamed-repository": (
-        _target("base", "old-lexicon"),
-        _states(identity={"id": LEXICON, "retired": ["old-lexicon"]}),
+        _target("base", "old-library"),
+        _states(identity={"id": LIBRARY, "retired": ["old-library"]}),
         PROJECT_AT,
     ),
     "unreadable-target-state": (_target("base"), {}, PROJECT_AT),
@@ -422,7 +422,7 @@ PLANTED: dict[str, tuple[object, object, tuple[str, str]]] = {
         _states(
             configuration={
                 "_schema": "anagraphe:configuration@3",
-                "repository": {"id": LEXICON},
+                "repository": {"id": LIBRARY},
                 "targets": {},
             }
         ),
@@ -468,7 +468,7 @@ PLANTED: dict[str, tuple[object, object, tuple[str, str]]] = {
     "import-limit": (
         _target("base"),
         _states({"base.yml": _glossary("base", {"curve": "curve"}, ["core"]), "core.yml": CORE}),
-        ("lexicon:base.yml", "/imports/0/from"),
+        ("library:base.yml", "/imports/0/from"),
     ),
 }
 """Checks of the imports across repositories, each planted by its source and its states."""
@@ -478,9 +478,9 @@ PLANTED_LIMITS = {"import-limit": {"depth": 1}}
 
 
 def _provider(states: object) -> MemoryProvider:
-    """Serve the states of a planted case; `invalid` marks the state of `lexicon` as invalid."""
+    """Serve the states of a planted case; `invalid` marks the state of `library` as invalid."""
     if states == "invalid":
-        return MemoryProvider(_states(), invalid=frozenset({COMMITS[LEXICON]}))
+        return MemoryProvider(_states(), invalid=frozenset({COMMITS[LIBRARY]}))
     assert isinstance(states, dict)
     return MemoryProvider(states)
 
@@ -505,7 +505,7 @@ def test_followed_rename_is_a_warning_and_reads_the_source(tmp_path: Path, check
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     result = _build(root, _provider(states))
     assert [(issue.check, issue.severity) for issue in result.issues] == [(check, Severity.WARNING)]
-    assert _terms(root)["curve"] == (LEXICON, "base.yml")
+    assert _terms(root)["curve"] == (LIBRARY, "base.yml")
 
 
 # --- the limits of a closure --------------------------------------------------------------------
@@ -516,8 +516,8 @@ def test_limit_of_depth_reads_no_further_import_of_the_branch(tmp_path: Path) ->
     provider = CountingProvider(MemoryProvider(_states({"base.yml": base, "core.yml": CORE})))
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT}, imports={"depth": 1})
     issues = _issues(root, provider)
-    assert issues == [("import-limit", "lexicon:base.yml", "/imports/0/from")]
-    assert provider.reads[(COMMITS[LEXICON], "core.yml")] == 0
+    assert issues == [("import-limit", "library:base.yml", "/imports/0/from")]
+    assert provider.reads[(COMMITS[LIBRARY], "core.yml")] == 0
     root = _consumer(tmp_path / "deeper", {"glossary-project.yml": PROJECT}, imports={"depth": 2})
     assert _issues(root, provider) == []
 
@@ -536,7 +536,7 @@ def test_limit_of_records_counts_the_closure(tmp_path: Path) -> None:
 
 def test_limit_of_bytes_counts_the_documents_of_the_closure(tmp_path: Path) -> None:
     states = _states()
-    size = len(states[COMMITS[LEXICON]]["base.yml"].data) + len(_yaml(PROJECT))
+    size = len(states[COMMITS[LIBRARY]]["base.yml"].data) + len(_yaml(PROJECT))
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT}, imports={"bytes": size - 1})
     assert _issues(root, MemoryProvider(states)) == [
         ("import-limit", "glossary-project.yml", "/imports/0/from")
@@ -567,7 +567,7 @@ def test_receipt_lists_each_input_ordered_by_repository_commit_and_identifier(
     project = _glossary(
         "project",
         {"manifold": "manifold"},
-        [{"repository": LEXICON, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
+        [{"repository": LIBRARY, "id": "base"}, {"repository": ATLAS, "id": "shapes"}],
     )
     states = _states({"base.yml": base, "core.yml": CORE})
     root = _consumer(tmp_path, {"glossary-project.yml": project})
@@ -584,16 +584,16 @@ def test_receipt_lists_each_input_ordered_by_repository_commit_and_identifier(
             "sha256": digest(ATLAS, "shapes.yml"),
         },
         {
-            "repository": LEXICON,
-            "commit": COMMITS[LEXICON],
+            "repository": LIBRARY,
+            "commit": COMMITS[LIBRARY],
             "id": "base",
-            "sha256": digest(LEXICON, "base.yml"),
+            "sha256": digest(LIBRARY, "base.yml"),
         },
         {
-            "repository": LEXICON,
-            "commit": COMMITS[LEXICON],
+            "repository": LIBRARY,
+            "commit": COMMITS[LIBRARY],
             "id": "core",
-            "sha256": digest(LEXICON, "core.yml"),
+            "sha256": digest(LIBRARY, "core.yml"),
         },
     ]
 
@@ -614,11 +614,11 @@ def test_records_of_version_1_are_still_read(tmp_path: Path) -> None:
     imports by identifier; a notation of version 1 names its unit by a text, which declares the
     entry and carries no target."""
     base = _glossary("base", {"curve": "curve"}, ["core"], version=1)
-    core = _glossary("core", {"rate": "rate"}, version=1)
+    core = _glossary("core", {"angle": "angle"}, version=1)
     notation = {
         "_schema": "onomasia:notation@1",
         "id": "old",
-        "entries": {"w": {"denotes": "model:weights", "body": "W"}},
+        "entries": {"w": {"denotes": "model:values", "body": "W"}},
     }
     outputs = [TERMS, {"product": "macro-table", "notations": ["old"], "path": "out/table.yml"}]
     root = _consumer(
@@ -627,13 +627,13 @@ def test_records_of_version_1_are_still_read(tmp_path: Path) -> None:
         outputs=outputs,
     )
     assert _build(root, MemoryProvider(_states({"base.yml": base, "core.yml": core}))).issues == []
-    assert _terms(root)["rate"] == (LEXICON, "core.yml")
+    assert _terms(root)["angle"] == (LIBRARY, "core.yml")
     [entry] = _document(root, "table.yml")["entries"]
     assert (entry["target"], entry["arity"]) == (None, 0)
 
 
 def test_target_is_rejected_by_the_import_of_version_1(tmp_path: Path) -> None:
-    project = _glossary("project", {"m": "m"}, [{"repository": LEXICON, "id": "base"}], version=1)
+    project = _glossary("project", {"m": "m"}, [{"repository": LIBRARY, "id": "base"}], version=1)
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     assert ("schema-violation", "glossary-project.yml", "/imports/0/from") in _issues(
         root, MemoryProvider(_states())
@@ -644,8 +644,8 @@ def test_target_is_rejected_by_the_import_of_version_1(tmp_path: Path) -> None:
 
 
 def test_denotes_is_normalized_by_the_repository_holding_the_notation(tmp_path: Path) -> None:
-    """The notation of `lexicon` writes `{id: model, unit: sum}`, which names a unit of `lexicon`;
-    the notation of the consumer writes `{id: model, unit: set}`, which names a unit of `thesis`.
+    """The notation of `library` writes `{id: model, unit: sum}`, which names a unit of `library`;
+    the notation of the consumer writes `{id: model, unit: set}`, which names a unit of `study`.
     Each matches the unit of the denotes targets bearing its normalized target."""
     source = {
         "_schema": "onomasia:notation@2",
@@ -655,7 +655,7 @@ def test_denotes_is_normalized_by_the_repository_holding_the_notation(tmp_path: 
     local = {
         "_schema": "onomasia:notation@2",
         "id": "local",
-        "imports": [{"from": {"repository": LEXICON, "id": "base"}}],
+        "imports": [{"from": {"repository": LIBRARY, "id": "base"}}],
         "entries": {
             "set-of": {
                 "denotes": {"id": "model", "unit": "set"},
@@ -669,7 +669,7 @@ def test_denotes_is_normalized_by_the_repository_holding_the_notation(tmp_path: 
         "sources": [],
         "targets": [
             {
-                "target": {"repository": LEXICON, "id": "model", "unit": "sum"},
+                "target": {"repository": LIBRARY, "id": "model", "unit": "sum"},
                 "arguments": 2,
                 "bound": 1,
             },
@@ -693,14 +693,14 @@ def test_denotes_is_normalized_by_the_repository_holding_the_notation(tmp_path: 
     assert _build(root, MemoryProvider(_states({"base.yml": source}))).issues == []
     table = _document(root, "table.yml")
     entries = {entry["id"]: entry for entry in table["entries"]}
-    assert entries["sum-op"]["target"] == {"repository": LEXICON, "id": "model", "unit": "sum"}
+    assert entries["sum-op"]["target"] == {"repository": LIBRARY, "id": "model", "unit": "sum"}
     assert (entries["sum-op"]["arity"], entries["sum-op"]["binder"]) == (2, 1)
     assert entries["set-of"]["target"] == {"repository": CONSUMER, "id": "model", "unit": "set"}
     assert entries["set-of"]["arity"] == 1
     assert [item["id"] for item in table["inputs"]] == ["base"]
     lookup = _document(root, "lookup.yml")
     assert lookup["targets"] == [
-        {"target": {"repository": LEXICON, "id": "model", "unit": "sum"}, "name": "onosumOp"},
+        {"target": {"repository": LIBRARY, "id": "model", "unit": "sum"}, "name": "onosumOp"},
         {"target": {"repository": CONSUMER, "id": "model", "unit": "set"}, "name": "onosetOf"},
     ]
     for name, contract in (("table.yml", MACRO_TABLE), ("lookup.yml", MACRO_LOOKUP)):
@@ -711,25 +711,25 @@ def test_denotes_is_normalized_by_the_repository_holding_the_notation(tmp_path: 
 # --- the overlays of a notation of another repository -----------------------------------------
 
 
-MIXTURE = {
+PLANE = {
     "_schema": "onomasia:notation@2",
-    "id": "mixture",
+    "id": "plane",
     "classes": {"matrix": {"template": "\\boldsymbol{{{base}}}"}},
     "entries": {
-        "w-ff": {"denotes": {"id": "model", "unit": "weights"}, "base": "W", "class": "matrix"}
+        "w-x": {"denotes": {"id": "model", "unit": "values"}, "base": "W", "class": "matrix"}
     },
 }
 
-POSTER = {
+VARIANT = {
     "_schema": "onomasia:overlay@2",
-    "id": "poster",
-    "overlays": {"repository": LEXICON, "id": "mixture"},
-    "entries": {"w-ff": {"base": "V"}},
+    "id": "variant",
+    "overlays": {"repository": LIBRARY, "id": "plane"},
+    "entries": {"w-x": {"base": "V"}},
 }
 
 
 def _compose_overlay(root: Path, provider: StateProvider) -> tuple[object, IssueSink]:
-    """Apply the overlay `poster` of a consumer through the composer, returning the composition
+    """Apply the overlay `variant` of a consumer through the composer, returning the composition
     and the issues."""
     configuration = load_configuration(root, root / "onomasia.yml")
     sink = IssueSink(configuration.severities)
@@ -748,15 +748,15 @@ def _compose_overlay(root: Path, provider: StateProvider) -> tuple[object, Issue
 
 
 def test_overlay_changes_a_notation_of_another_repository(tmp_path: Path) -> None:
-    states = _states({"mixture.yml": MIXTURE})
-    root = _consumer(tmp_path, {"overlay-poster.yml": POSTER}, outputs=[])
+    states = _states({"plane.yml": PLANE})
+    root = _consumer(tmp_path, {"overlay-variant.yml": VARIANT}, outputs=[])
     composition, sink = _compose_overlay(root, MemoryProvider(states))
     assert sink.issues == []
     assert composition is not None
-    entry = composition.sections["entries"]["w-ff"]  # type: ignore[attr-defined]
-    assert entry.entry.base == "V" and entry.record.identifier == "poster"
+    entry = composition.sections["entries"]["w-x"]  # type: ignore[attr-defined]
+    assert entry.entry.base == "V" and entry.record.identifier == "variant"
     assert [(item.repository, item.identifier) for item in composition.inputs()] == [
-        (LEXICON, "mixture")
+        (LIBRARY, "plane")
     ]  # type: ignore[attr-defined]
     assert _issues(root, MemoryProvider(states)) == []
 
@@ -764,34 +764,34 @@ def test_overlay_changes_a_notation_of_another_repository(tmp_path: Path) -> Non
 def test_overlay_overriding_an_entry_absent_from_the_remote_notation_is_reported(
     tmp_path: Path,
 ) -> None:
-    poster = dict(POSTER, entries={"absent": {"body": "x"}})
-    root = _consumer(tmp_path, {"overlay-poster.yml": poster}, outputs=[])
-    issues = _issues(root, MemoryProvider(_states({"mixture.yml": MIXTURE})))
-    assert issues == [("unknown-override", "overlay-poster.yml", "/entries/absent")]
+    variant = dict(VARIANT, entries={"absent": {"body": "x"}})
+    root = _consumer(tmp_path, {"overlay-variant.yml": variant}, outputs=[])
+    issues = _issues(root, MemoryProvider(_states({"plane.yml": PLANE})))
+    assert issues == [("unknown-override", "overlay-variant.yml", "/entries/absent")]
 
 
 def test_unread_notation_of_an_overlay_is_an_error_at_its_key(tmp_path: Path) -> None:
-    root = _consumer(tmp_path, {"overlay-poster.yml": POSTER}, outputs=[])
+    root = _consumer(tmp_path, {"overlay-variant.yml": VARIANT}, outputs=[])
     issues = _build(root, MemoryProvider({})).issues
     assert [(issue.check, issue.severity, issue.resource, issue.pointer) for issue in issues] == [
-        ("unreadable-target-state", Severity.ERROR, "overlay-poster.yml", "/overlays")
+        ("unreadable-target-state", Severity.ERROR, "overlay-variant.yml", "/overlays")
     ]
 
 
 def test_overlay_is_held_within_the_limits_of_its_closure(tmp_path: Path) -> None:
     """The closure of the overlay holds itself and the notation: two records."""
-    states = _states({"mixture.yml": MIXTURE})
-    root = _consumer(tmp_path, {"overlay-poster.yml": POSTER}, imports={"records": 1}, outputs=[])
+    states = _states({"plane.yml": PLANE})
+    root = _consumer(tmp_path, {"overlay-variant.yml": VARIANT}, imports={"records": 1}, outputs=[])
     assert _issues(root, MemoryProvider(states)) == [
-        ("import-limit", "overlay-poster.yml", "/overlays")
+        ("import-limit", "overlay-variant.yml", "/overlays")
     ]
 
 
 def test_overlay_naming_an_absent_notation_of_the_consumer_is_unresolved(tmp_path: Path) -> None:
-    poster = dict(POSTER, overlays={"id": "absent"})
-    root = _consumer(tmp_path, {"overlay-poster.yml": poster}, outputs=[])
+    variant = dict(VARIANT, overlays={"id": "absent"})
+    root = _consumer(tmp_path, {"overlay-variant.yml": variant}, outputs=[])
     assert _issues(root, MemoryProvider({})) == [
-        ("unresolved-overlay", "overlay-poster.yml", "/overlays")
+        ("unresolved-overlay", "overlay-variant.yml", "/overlays")
     ]
 
 
@@ -800,18 +800,18 @@ def test_overlay_of_a_notation_of_the_consumer_applies_in_the_build(
     tmp_path: Path, version: int
 ) -> None:
     """An overlay of version 1 names the notation by its identifier, as one of version 2 may."""
-    poster = dict(POSTER, _schema=f"onomasia:overlay@{version}", overlays="mixture")
+    variant = dict(VARIANT, _schema=f"onomasia:overlay@{version}", overlays="plane")
     outputs = [
         {
             "product": "macro-table",
-            "notations": ["mixture"],
-            "overlays": ["poster"],
+            "notations": ["plane"],
+            "overlays": ["variant"],
             "path": "out/table.yml",
         }
     ]
     root = _consumer(
         tmp_path,
-        {"notation-mixture.yml": MIXTURE, "overlay-poster.yml": poster},
+        {"notation-plane.yml": PLANE, "overlay-variant.yml": variant},
         outputs=outputs,
     )
     assert _build(root, MemoryProvider({})).issues == []
@@ -820,9 +820,9 @@ def test_overlay_of_a_notation_of_the_consumer_applies_in_the_build(
 
 
 def test_overlay_of_version_1_rejects_a_target(tmp_path: Path) -> None:
-    poster = dict(POSTER, _schema="onomasia:overlay@1")
-    root = _consumer(tmp_path, {"overlay-poster.yml": poster}, outputs=[])
-    assert ("schema-violation", "overlay-poster.yml", "/overlays") in _issues(
+    variant = dict(VARIANT, _schema="onomasia:overlay@1")
+    root = _consumer(tmp_path, {"overlay-variant.yml": variant}, outputs=[])
+    assert ("schema-violation", "overlay-variant.yml", "/overlays") in _issues(
         root, MemoryProvider({})
     )
 
@@ -863,19 +863,19 @@ def _serialized(root: Path, provider: StateProvider) -> tuple[list[str], list[st
 
 
 def test_serializations_state_each_input_in_order(tmp_path: Path) -> None:
-    lexicon = {
+    library = {
         "zeta.yml": {"_schema": "onomasia:notation@2", "id": "zeta", "entries": {}},
         "alpha.yml": {"_schema": "onomasia:notation@2", "id": "alpha", "entries": {}},
     }
     shapes = {"_schema": "onomasia:notation@2", "id": "shapes", "entries": {}}
     notation = _local_notation(
         [
-            {"from": {"repository": LEXICON, "id": "zeta"}},
+            {"from": {"repository": LIBRARY, "id": "zeta"}},
             {"from": {"repository": ATLAS, "id": "shapes"}},
-            {"from": {"repository": LEXICON, "id": "alpha"}},
+            {"from": {"repository": LIBRARY, "id": "alpha"}},
         ]
     )
-    states = _states(lexicon, {"shapes.yml": shapes})
+    states = _states(library, {"shapes.yml": shapes})
     root = _consumer(tmp_path, {"notation-local.yml": notation}, outputs=SERIALIZATIONS)
     package, preamble, inputs = _serialized(root, MemoryProvider(states))
 
@@ -889,8 +889,8 @@ def test_serializations_state_each_input_in_order(tmp_path: Path) -> None:
             "sha256": digest,
         }
 
-    expected = [item(ATLAS, "shapes", "shapes.yml"), item(LEXICON, "alpha", "alpha.yml")]
-    expected.append(item(LEXICON, "zeta", "zeta.yml"))
+    expected = [item(ATLAS, "shapes", "shapes.yml"), item(LIBRARY, "alpha", "alpha.yml")]
+    expected.append(item(LIBRARY, "zeta", "zeta.yml"))
     lines = [f"% {i['repository']} {i['commit']} {i['id']} {i['sha256']}" for i in expected]
     assert package[1:4] == lines and package[4] == "\\NeedsTeXFormat{LaTeX2e}"
     assert preamble[1:4] == lines and preamble[4] == "\\newcommand{\\lam}{\\lambda}"
@@ -912,15 +912,15 @@ def test_gloss_of_a_remote_term_names_its_repository_its_commit_and_its_path(
     tmp_path: Path,
 ) -> None:
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT})
-    assert _build(root, MemoryProvider(_states({"lexicons/base.yml": BASE}))).issues == []
+    assert _build(root, MemoryProvider(_states({"records/base.yml": BASE}))).issues == []
     data = _document(root, "terms.yml")
     glosses = {term["id"]: term["gloss"] for term in data["terms"]}
     assert glosses["curve"] == {
         "text": "the curve",
-        "resource": "lexicons/base.yml",
+        "resource": "records/base.yml",
         "pointer": "/terms/curve/gloss",
-        "repository": LEXICON,
-        "commit": COMMITS[LEXICON],
+        "repository": LIBRARY,
+        "commit": COMMITS[LIBRARY],
     }
     assert glosses["manifold"] == {
         "text": "the manifold",
@@ -971,13 +971,13 @@ def test_schema_validates_its_examples(name: str) -> None:
     [
         (
             "glossary.schema.yml",
-            {"from": {"repository": LEXICON, "id": "base", "unit": "x"}},
+            {"from": {"repository": LIBRARY, "id": "base", "unit": "x"}},
             "/imports/0/from",
         ),
-        ("glossary.schema.yml", {"from": {"repository": LEXICON}}, "/imports/0/from"),
+        ("glossary.schema.yml", {"from": {"repository": LIBRARY}}, "/imports/0/from"),
         (
             "notation.schema.yml",
-            {"from": {"repository": LEXICON, "id": "x"}, "as": "BAD"},
+            {"from": {"repository": LIBRARY, "id": "x"}, "as": "BAD"},
             "/imports/0/as",
         ),
     ],
@@ -989,9 +989,9 @@ def test_schema_rejects_an_import_naming_no_record(name: str, invalid: dict, poi
 
 def test_notation_of_version_2_requires_a_unit_under_denotes() -> None:
     example = yaml.safe_load(yaml.safe_dump(_schemas()["notation.schema.yml"]["examples"][0]))
-    example["entries"]["w-ff"]["denotes"] = {"id": "mixture-model"}
+    example["entries"]["w-x"]["denotes"] = {"id": "example-model"}
     errors = SchemaValidator().contract_errors("notation.schema.yml", example)
-    assert "/entries/w-ff/denotes" in {pointer for pointer, _ in errors}
+    assert "/entries/w-x/denotes" in {pointer for pointer, _ in errors}
 
 
 def test_the_registered_schemas_declare_their_target_fields() -> None:
@@ -1041,24 +1041,24 @@ def _git(folder: Path, *arguments: str) -> str:
 def test_git_provider_reads_the_source_from_a_local_clone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    clone = tmp_path / "lexicon"
+    clone = tmp_path / "library"
     clone.mkdir()
-    for path, blob in _state(LEXICON, {"base.yml": BASE}).items():
+    for path, blob in _state(LIBRARY, {"base.yml": BASE}).items():
         (clone / path).write_bytes(blob.data)
     _git(clone, "init", "--quiet")
     _git(clone, "add", ".")
     _git(clone, "commit", "--quiet", "-m", "records")
     machine = tmp_path / "machine.yml"
-    machine.write_text(yaml.safe_dump({LEXICON: str(clone)}), encoding="utf-8")
+    machine.write_text(yaml.safe_dump({LIBRARY: str(clone)}), encoding="utf-8")
     monkeypatch.setenv("ANAGRAPHE_REPOSITORIES", str(machine))
-    monkeypatch.setitem(COMMITS, LEXICON, _git(clone, "rev-parse", "HEAD"))
-    root = _consumer(tmp_path / "thesis", {"glossary-project.yml": PROJECT})
+    monkeypatch.setitem(COMMITS, LIBRARY, _git(clone, "rev-parse", "HEAD"))
+    root = _consumer(tmp_path / "study", {"glossary-project.yml": PROJECT})
     result = _build(root, git_provider())
     assert result.issues == []
     assert _document(root, "terms.yml")["inputs"] == [
         {
-            "repository": LEXICON,
-            "commit": COMMITS[LEXICON],
+            "repository": LIBRARY,
+            "commit": COMMITS[LIBRARY],
             "id": "base",
             "sha256": hashlib.sha256((clone / "base.yml").read_bytes()).hexdigest(),
         }
