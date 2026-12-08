@@ -32,13 +32,13 @@ properties:
     additionalProperties: {$ref: '#/$defs/entry'}
 examples:
   - _schema: 'onomasia:notation@2'
-    id: mixture
+    id: plane
     imports:
-      - {from: {repository: lexicon, id: base-notation}}
+      - {from: {repository: library, id: base-notation}}
     classes:
       matrix: {template: '\boldsymbol{{{base}}}'}
     entries:
-      w-ff: {denotes: {id: mixture-model, unit: weights}, base: W, class: matrix}
+      w-x: {denotes: {id: example-model, unit: values}, base: W, class: matrix}
       lam: {gloss: a free parameter, body: '\lambda'}
 
 $defs:

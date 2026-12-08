@@ -122,11 +122,11 @@ def read_prose(
 
     Examples
     --------
-    >>> source = "A `gain` and $g$ and [[note]].\\n> [!NOTE] a tuning\\n> curve\\n"
+    >>> source = "A `span` and $g$ and [[note]].\\n> [!NOTE] a closed\\n> curve\\n"
     >>> kinds = ["inline-code", "inline-math", "link-destination"]
     >>> prose = read_prose(source, kinds, ["inline-math"])
     >>> prose.prose.replace("\\x00", "").split(), [view.text for view in prose.math]
-    (['A', 'and', 'and', '[[note]].', 'a', 'tuning', 'curve'], ['g'])
+    (['A', 'and', 'and', '[[note]].', 'a', 'closed', 'curve'], ['g'])
     """
     segmentation = segment(source, SOURCE_TYPE, syntax)
     kept = {(region.range.start, region.range.end) for region in _kept_destinations(segmentation)}

@@ -38,9 +38,9 @@ properties:
         class: {$ref: 'common.schema.yml#/$defs/ref'}
 examples:
   - _schema: 'onomasia:overlay@2'
-    id: poster
-    overlays: {repository: mixture-input-encoding, id: mixture}
+    id: variant
+    overlays: {repository: atlas, id: plane}
     classes:
       matrix: {template: '\mathbf{{{base}}}'}
     entries:
-      w-ff: {base: V}
+      w-x: {base: V}

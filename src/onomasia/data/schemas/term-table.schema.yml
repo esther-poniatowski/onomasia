@@ -46,7 +46,7 @@ examples:
   - _schema: 'onomasia:term-table@1'
     sources: []
     inputs:
-      - repository: lexicon
+      - repository: library
         commit: '1111111111111111111111111111111111111111'
         id: base
         sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
@@ -59,7 +59,7 @@ examples:
           text: a one-dimensional set
           resource: glossaries/base.yml
           pointer: /terms/curve/gloss
-          repository: lexicon
+          repository: library
           commit: '1111111111111111111111111111111111111111'
       - id: manifold
         forms: [manifold]

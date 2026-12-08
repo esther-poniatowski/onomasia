@@ -25,7 +25,7 @@ properties:
 examples:
   - _schema: 'onomasia:macro-lookup@2'
     sources: []
-    notations: [mixture]
+    notations: [plane]
     targets:
-      - {target: {repository: mixture, id: mixture-model, unit: set}, name: onosetOf}
-      - {target: {repository: mixture, id: mixture-model, unit: sum}, name: onosumOp}
+      - {target: {repository: atlas, id: example-model, unit: set}, name: onosetOf}
+      - {target: {repository: atlas, id: example-model, unit: sum}, name: onosumOp}

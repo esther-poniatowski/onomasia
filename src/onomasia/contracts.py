@@ -87,7 +87,7 @@ class ScopeTable:
 
         Examples
         --------
-        >>> ScopeTable({"ml": frozenset({"ml", "science"})}).related("ml") == {"ml", "science"}
+        >>> ScopeTable({"a": frozenset({"a", "b"})}).related("a") == {"a", "b"}
         True
         """
         return self.audiences.get(audience, frozenset({audience}))

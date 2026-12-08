@@ -545,8 +545,8 @@ def _named(key: RecordKey) -> str:
     --------
     >>> from onomasia.records.model import RecordKind
     >>> kind = RecordKind.GLOSSARY
-    >>> _named((kind, "thesis", None, "project")), _named((kind, "lexicon", "0" * 40, "base"))
-    ('project', '{repository: lexicon, id: base}')
+    >>> _named((kind, "study", None, "project")), _named((kind, "library", "0" * 40, "base"))
+    ('project', '{repository: library, id: base}')
     """
     _, repository, commit, identifier = key
     return identifier if commit is None else str(Target(repository, identifier))

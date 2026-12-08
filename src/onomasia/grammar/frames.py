@@ -11,11 +11,11 @@ A frame is a sequence of tokens separated by spaces, words of the text being wri
   case, possibly after one determiner of the configuration;
 - `{}` is a slot holding any one word other than a determiner, possibly after one determiner.
 
-For example, `~ of {input|stimulus} [in {}]` admits "gain of the input in V1" and "gain of a
-stimulus". A frame is compiled into two halves, the text before the term and the text after it,
+For example, `~ of {segment|circle} [in {}]` admits "span of the segment in R2" and "span of a
+circle". A frame is compiled into two halves, the text before the term and the text after it,
 so that an occurrence of the term is admitted when the text before it ends with a match of the
 first half and the text after it begins with a match of the second. Two admitted occurrences may
-therefore share words, as in "the gain of the gain of noise".
+therefore share words, as in "the span of the span of noise".
 
 Functions
 ---------
@@ -109,7 +109,7 @@ def parse(frame: str) -> tuple[Node, ...]:
 
     Examples
     --------
-    >>> [node.kind for node in parse("[the] ~ of {input|stimulus}")]
+    >>> [node.kind for node in parse("[the] ~ of {segment|circle}")]
     ['optional', 'term', 'word', 'slot']
     >>> parse("~ ] of {}")
     Traceback (most recent call last):
@@ -180,8 +180,8 @@ def compile_frame(
     Examples
     --------
     >>> frame = compile_frame(parse("[the] ~ of {}"), lambda refs: "", ["the"], False)
-    >>> text = "the gain of the gain of noise"
-    >>> frame.admits(text, 4, 8), frame.admits(text, 16, 20), frame.admits("gain of the.", 0, 4)
+    >>> text = "the span of the span of noise"
+    >>> frame.admits(text, 4, 8), frame.admits(text, 16, 20), frame.admits("span of the.", 0, 4)
     (True, True, False)
     """
     determiner = alternation(literal(word, False) for word in determiners) if determiners else ""

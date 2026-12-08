@@ -39,6 +39,6 @@ examples:
   - _schema: 'onomasia:denotes-targets@3'
     sources: []
     targets:
-      - {target: {repository: mixture, id: mixture-model, unit: sum}, arguments: 2, bound: 1}
-      - {target: {id: mixture-model, unit: set}, arguments: 1, list: 1}
-      - {target: {id: mixture-model, unit: union}, arguments: 2, bound: 1, list: 2}
+      - {target: {repository: atlas, id: example-model, unit: sum}, arguments: 2, bound: 1}
+      - {target: {id: example-model, unit: set}, arguments: 1, list: 1}
+      - {target: {id: example-model, unit: union}, arguments: 2, bound: 1, list: 2}

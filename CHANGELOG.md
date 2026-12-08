@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The examples of the packaged schemas, the doctests and the tests take no sample from a consumer
+  or a dependent. The repositories, records and paths become `atlas`, `library`, `study`, `plane`,
+  `variant`, `example-model` and `notes/p/`, and the terms become neutral words such as `span`,
+  `closed curve` and `vague shape`. The audiences become `novice` and `expert`, and the context
+  dimension `tone`. Each test keeps its verdict and its sorted orders. A dependent pinned at an
+  earlier commit keeps the former examples in its copy of the schemas.
 - The schema registry exports the five contracts of Onomasia beside its record formats, so that a
   producer or a reader of these documents selects them through its own registry. Kleisis now
   reads `config/kleisis.yml`, and the record `specs/schema-resources.yml` is retired. The

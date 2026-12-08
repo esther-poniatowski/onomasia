@@ -34,7 +34,7 @@ examples:
   - _schema: 'onomasia:glossary@2'
     id: project
     imports:
-      - {from: {repository: lexicon, id: base}, except: [curve]}
+      - {from: {repository: library, id: base}, except: [curve]}
       - {from: local-base, as: b}
     terms:
       manifold: {label: manifold, gloss: a smooth set, relations: {narrows: [b.curve]}}

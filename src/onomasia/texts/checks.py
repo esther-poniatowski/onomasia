@@ -63,8 +63,8 @@ def excerpt(text: str) -> str:
 
     Examples
     --------
-    >>> excerpt("tuning\\n  curve"), excerpt("a\\x00\\x00b")
-    ('tuning curve', 'a b')
+    >>> excerpt("closed\\n  curve"), excerpt("a\\x00\\x00b")
+    ('closed curve', 'a b')
     """
     quoted = " ".join(text.replace("\x00", " ").split())
     return quoted if len(quoted) <= EXCERPT else quoted[: EXCERPT - 1] + "…"

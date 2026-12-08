@@ -2,14 +2,14 @@
 Regular expressions matching the written forms of terms and rules in the prose of a text.
 
 A literal form matches as whole words: no letter, digit, underscore or hyphen touches it on either
-side, so `regime` matches neither `regimes` nor `learning-regime`. Its words are separated in the
+side, so `region` matches neither `regions` nor `feasible-region`. Its words are separated in the
 text by spaces, non-breaking spaces included, holding one line break at most, so a form never spans
 two paragraphs; a masked region of the text holds no space, so a form never spans one either. A form
 given as a regular expression is used as written, a leading global flag such as `(?i)` being read
 as a flag of the form alone. The case of a form is ignored unless its term or its rule sets
 `case_sensitive`, and each pattern carries its own flag, so patterns of different cases combine.
-Among the forms of one term, the longer literal forms are tried first, so that `gain field` wins
-over `gain`.
+Among the forms of one term, the longer literal forms are tried first, so that `span field` wins
+over `span`.
 
 Functions
 ---------
@@ -60,8 +60,8 @@ def literal(text: str, case_sensitive: bool = True) -> str:
 
     Examples
     --------
-    >>> pattern = re.compile(literal("tuning curve"))
-    >>> texts = ("a tuning\\ncurve", "a tuning-curve", "tuning\\n\\ncurve", "tuning\\0curve")
+    >>> pattern = re.compile(literal("closed curve"))
+    >>> texts = ("a closed\\ncurve", "a closed-curve", "closed\\n\\ncurve", "closed\\0curve")
     >>> [bool(pattern.search(text)) for text in texts]
     [True, False, False, False]
     """
@@ -75,8 +75,8 @@ def scoped(text: str) -> str:
 
     Examples
     --------
-    >>> scoped("(?i)gain"), scoped("gain")
-    ('(?i:gain)', 'gain')
+    >>> scoped("(?i)span"), scoped("span")
+    ('(?i:span)', 'span')
     """
     flags = GLOBAL_FLAGS.match(text)
     return f"(?{flags.group(1)}:{text[flags.end():]})" if flags else text
@@ -103,9 +103,9 @@ def regex_problem(text: str) -> str | None:
 
     Examples
     --------
-    >>> regex_problem("tuning[- ]curves?") is None, regex_problem("(?i)gain") is None
+    >>> regex_problem("closed[- ]curves?") is None, regex_problem("(?i)span") is None
     (True, True)
-    >>> regex_problem("x*"), regex_problem("(?P<term>gain)")
+    >>> regex_problem("x*"), regex_problem("(?P<term>span)")
     ('the expression matches the empty string', 'the expression names a group')
     """
     try:

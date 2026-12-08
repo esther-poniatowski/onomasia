@@ -39,16 +39,16 @@ examples:
   - _schema: 'onomasia:macro-table@2'
     sources: []
     inputs:
-      - repository: lexicon
+      - repository: library
         commit: 0123456789abcdef0123456789abcdef01234567
         id: base-notation
         sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-    notations: [mixture]
+    notations: [plane]
     overlays: []
     entries:
       - id: sum-op
-        notation: mixture
-        target: {repository: mixture, id: mixture-model, unit: sum}
+        notation: plane
+        target: {repository: atlas, id: example-model, unit: sum}
         name: onosumOp
         body: '\sum_{#1} #2'
         arity: 2
@@ -58,7 +58,7 @@ examples:
         separator: null
         class: null
       - id: lam
-        notation: mixture
+        notation: plane
         target: null
         name: lam
         body: '\lambda'
