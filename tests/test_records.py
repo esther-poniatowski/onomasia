@@ -499,6 +499,18 @@ def test_overlay_changes_only_bodies_and_classes(tmp_path: Path) -> None:
         ({"checks": {"absent-check": "off"}}, "absent-check: unknown key"),
         ({"checks": {"form-collision": "loud"}}, "expected error, warning or off"),
         ({"records": {"lexicons": ["*.yml"]}}, "records.lexicons: unknown key"),
+        (
+            {
+                "build": {
+                    "outputs": [{"product": "term-table", "glossary": "base", "path": "t.yml"}]
+                }
+            },
+            "build.outputs.0.product: term-table is removed; delete this output",
+        ),
+        (
+            {"build": {"outputs": [{"product": "absent", "notations": [], "path": "t.yml"}]}},
+            "build.outputs.0.product: expected one of macro-table, macro-lookup, latex-package",
+        ),
     ],
 )
 def test_invalid_configuration_is_rejected(tmp_path: Path, change: dict, message: str) -> None:

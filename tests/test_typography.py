@@ -2,8 +2,8 @@
 Tests of the macro table, its serializations and the contract documents written by the build.
 
 One consumer exercises every feature: a class template, an entry argument, an operator with a
-binder, an operator taking a list, an overlay, and the six products. Each planted defect expects exactly
-the issue of its check, and a build reporting an error writes nothing.
+binder, an operator taking a list, an overlay, and every product. Each planted defect expects
+exactly the issue of its check, and a build reporting an error writes nothing.
 """
 
 from collections.abc import Sequence
@@ -16,7 +16,7 @@ import pytest
 import yaml
 
 from onomasia.configuration import load_configuration
-from onomasia.contracts import CONTRACT_SCHEMAS, MACRO_LOOKUP, MACRO_TABLE, TERM_TABLE
+from onomasia.contracts import CONTRACT_SCHEMAS, MACRO_LOOKUP, MACRO_TABLE
 from onomasia.issues import Issue
 from onomasia.provenance import Source
 from onomasia.records.validation import SchemaValidator
@@ -92,7 +92,6 @@ OUTPUTS = [
         "path": "out/table.yml",
     },
     {"product": "macro-lookup", "notations": ["plane"], "path": "out/lookup.yml"},
-    {"product": "term-table", "glossary": "base", "path": "out/terms.yml"},
     {"product": "latex-package", "notations": ["plane"], "path": "out/plane.sty"},
     {"product": "mathjax-preamble", "notations": ["plane"], "path": "out/preamble.sty"},
     {
@@ -164,7 +163,7 @@ def test_build_writes_every_output(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("path", "contract"),
-    [("table.yml", MACRO_TABLE), ("lookup.yml", MACRO_LOOKUP), ("terms.yml", TERM_TABLE)],
+    [("table.yml", MACRO_TABLE), ("lookup.yml", MACRO_LOOKUP)],
 )
 def test_documents_follow_their_contracts(tmp_path: Path, path: str, contract: str) -> None:
     root = _consumer(tmp_path, {})
@@ -193,20 +192,6 @@ def test_sources_of_a_build_publish_no_user_information(tmp_path: Path) -> None:
     assert source["repository"] == "https://example.org/vault.git"
     leaked = [path.name for path in result.written if "secret-token" in path.read_text()]
     assert leaked == []
-
-
-def test_term_table_writes_described_forms_without_their_descriptions(tmp_path: Path) -> None:
-    glossary = yaml.safe_load(yaml.safe_dump(GLOSSARY))
-    glossary["terms"]["span"]["forms"] = [
-        "spans",
-        {"literal": "span factor", "description": "a compound"},
-        {"regex": "spans? of", "description": "a construction"},
-    ]
-    root = _consumer(tmp_path, {"glossary.yml": glossary})
-    _build(root)
-    data = yaml.safe_load((root / "out" / "terms.yml").read_text(encoding="utf-8"))
-    assert list(SchemaValidator().contract_errors(CONTRACT_SCHEMAS[TERM_TABLE], data)) == []
-    assert data["terms"][0]["forms"] == ["span", "spans", "span factor", {"regex": "spans? of"}]
 
 
 def test_macro_table_takes_arguments_from_the_targets(tmp_path: Path) -> None:

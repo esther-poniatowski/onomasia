@@ -7,7 +7,7 @@ aliases:
 ---
 # Contracts
 
-The contracts of Onomasia fix the documents exchanged between Onomasia and the other tools. Onomasia writes three documents and three serializations of its macros. Onomasia reads two documents: the denotes targets for its macros, and the scope table for the checks of texts. The fields of each document are defined by a schema in the package folder `data/schemas`. This specification states their meaning. The [decision on formats and contracts](adr/formats-and-contracts.md) records the reason for each choice.
+The contracts of Onomasia fix the documents exchanged between Onomasia and the other tools. Onomasia writes two documents and three serializations of its macros. Onomasia reads two documents: the denotes targets for its macros, and the scope table for the checks of texts. The fields of each document are defined by a schema in the package folder `data/schemas`. This specification states their meaning. The [decision on formats and contracts](adr/formats-and-contracts.md) records the reason for each choice.
 
 | Contract | Producer | Consumers | Schema |
 | --- | --- | --- | --- |
@@ -15,7 +15,6 @@ The contracts of Onomasia fix the documents exchanged between Onomasia and the o
 | `onomasia:scope-table@1` | Ekthesis | the checks of texts of Onomasia | `scope-table.schema.yml` |
 | `onomasia:macro-table@2` | Onomasia | Gnomon | `macro-table.schema.yml` |
 | `onomasia:macro-lookup@2` | Onomasia | the views of Gnomon, the documents rendered by Ekthesis | `macro-lookup.schema.yml` |
-| `onomasia:term-table@1` | Onomasia | Hermeneia | `term-table.schema.yml` |
 
 ## Common fields
 
@@ -105,19 +104,6 @@ Both commands check these properties, and the [catalog of checks](formats.md#^ch
 ## Macro lookup
 
 The macro lookup names its notations under `notations`, and pairs each unit, under `targets`, with the macro name to be written for it by a view. A view is a note generated from records. Such a note writes macro names instead of printed forms. Each item of `targets` holds the normalized target of a unit under `target` and its name under `name`. The items follow the order of the repository, then the identifier, then the unit of the target. A reader builds its own map by comparing normalized targets. An entry without a target has no item. An overlay keeps every name and every target, so a lookup built under overlays is identical to the lookup of its notations. The check `ambiguous-target` guarantees one name per unit, since a view could not choose between two names. ^lookup
-
-## Term table
-
-The term table gives Hermeneia the terms of one composed glossary, named under `glossary`. The table lists its terms under `terms`, sorted by identifier, and each term states four fields:
-
-- `id`, its identifier;
-- `forms`, its label, its other forms and the labels of its alternatives, each form written as a string or as `{regex: …}`, without the description given by its record;
-- `status`, its status, the default status standing for an absent one;
-- `gloss`, the text of its gloss with the `resource` declaring the term and the JSON Pointer of the gloss. For a term of the consumer, the resource is the path of its record relative to the root. For a term read from another repository, the resource is the path of its record within that repository.
-
-A term read from another repository also states, in its `gloss`, the `repository` of its record and the `commit` of the state read. The schema admits the two fields only together. A term of the consumer omits both.
-
-With this location, Hermeneia reports a defect of a gloss at its declaration. ^term-table
 
 ## Serializations
 

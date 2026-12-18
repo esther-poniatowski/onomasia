@@ -5,8 +5,8 @@ A consumer, `study`, imports glossaries and notations of two other repositories,
 `atlas`, whose states an in-memory provider of Anagraphe serves. The consumer declares both
 repositories under `resolution.repositories`, and a schema registry holding the packaged schemas of
 Onomasia, so that the resolver verifies the identifier and the contract of each record. The
-composition of the glossary `project` is read from the term table that the build writes. Each
-planted defect expects the issue of its check at the key `from` of the import that it concerns.
+composition of the glossary `project` is read from the composer. Each planted defect expects the
+issue of its check at the key `from` of the import that it concerns.
 """
 
 from collections import Counter
@@ -31,13 +31,13 @@ from anagraphe_read import (
 import pytest
 import yaml
 
-from onomasia.composition import Composer
+from onomasia.composition import Composer, Composition
 from onomasia.configuration import ImportLimits, load_configuration
-from onomasia.contracts import CONTRACT_SCHEMAS, MACRO_LOOKUP, MACRO_TABLE, TERM_TABLE
+from onomasia.contracts import CONTRACT_SCHEMAS, MACRO_LOOKUP, MACRO_TABLE
 from onomasia.errors import ConfigurationError
 from onomasia.imports import FOLLOWED, AnagrapheSources
 from onomasia.issues import IssueSink
-from onomasia.records.model import RecordKind
+from onomasia.records.model import RecordKind, Term
 from onomasia.repository import FileRecordSource, load_records
 from onomasia.issues import Severity
 from onomasia.provenance import Source
@@ -55,8 +55,8 @@ SOURCE = Source("https://example.org/study.git", "3" * 40, False)
 REGISTRY = "schemas/registry.yml"
 """Schema registry of the consumer, holding the packaged schemas of Onomasia."""
 
-TERMS = {"product": "term-table", "glossary": "project", "path": "out/terms.yml"}
-"""Output reading the composition of the glossary `project`."""
+TABLE = {"product": "macro-table", "notations": ["local"], "path": "out/table.yml"}
+"""Document of the macros of the notation `local`, with its receipt."""
 
 
 class FixedProvenance:  # pylint: disable=too-few-public-methods
@@ -213,7 +213,7 @@ def _consumer(
             **({"imports": imports} if imports is not None else {}),
             "build": {
                 "denotes_targets": ["targets.yml"] if "targets.yml" in records else [],
-                "outputs": outputs if outputs is not None else [TERMS],
+                "outputs": outputs if outputs is not None else [],
             },
         },
         **records,
@@ -241,12 +241,39 @@ def _document(root: Path, name: str) -> dict:
     return yaml.safe_load((root / "out" / name).read_text(encoding="utf-8"))
 
 
-def _terms(root: Path) -> dict[str, tuple[str | None, str]]:
-    """Read the term table of the glossary `project`: the repository, None for the consumer, and
-    the path within it of the record declaring each term."""
+def _composer(root: Path, provider: StateProvider) -> tuple[Composer, IssueSink]:
+    """Load the records of a consumer, returning their composer and the sink of its issues."""
+    configuration = load_configuration(root, root / "onomasia.yml")
+    sink = IssueSink(configuration.severities)
+    validator = SchemaValidator()
+    opened = open_repository(root, provider=provider)
+    repository = opened.identity.id
+    composer = Composer(
+        load_records(FileRecordSource(root, configuration.records), validator, sink, repository),
+        sink,
+        repository=repository,
+        sources=AnagrapheSources(opened, validator, sink),
+        limits=configuration.imports,
+    )
+    return composer, sink
+
+
+def _project(root: Path, provider: StateProvider) -> Composition:
+    """Compose the glossary `project` of a consumer."""
+    composition = _composer(root, provider)[0].compose(RecordKind.GLOSSARY, "project")
+    assert composition is not None
+    return composition
+
+
+def _terms(root: Path, provider: StateProvider) -> dict[str, tuple[str | None, str]]:
+    """Read the composition of the glossary `project`: the repository, None for the consumer, and
+    the resource of the record declaring each term."""
     return {
-        term["id"]: (term["gloss"].get("repository"), term["gloss"]["resource"])
-        for term in _document(root, "terms.yml")["terms"]
+        identifier: (
+            visible.record.origin.repository if visible.record.origin is not None else None,
+            visible.record.resource,
+        )
+        for identifier, visible in _project(root, provider).sections["terms"].items()
     }
 
 
@@ -255,11 +282,11 @@ def _terms(root: Path) -> dict[str, tuple[str | None, str]]:
 
 def test_glossary_imports_a_glossary_of_another_repository(tmp_path: Path) -> None:
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT})
-    result = _build(root, MemoryProvider(_states()))
-    assert result.issues == []
-    assert _terms(root) == {
-        "curve": (LIBRARY, "base.yml"),
-        "span": (LIBRARY, "base.yml"),
+    provider = MemoryProvider(_states())
+    assert _build(root, provider).issues == []
+    assert _terms(root, provider) == {
+        "curve": (LIBRARY, "library:base.yml"),
+        "span": (LIBRARY, "library:base.yml"),
         "manifold": (None, "glossary-project.yml"),
     }
 
@@ -273,13 +300,14 @@ def test_identifier_in_a_source_names_a_record_of_its_repository(tmp_path: Path)
     library = {"base.yml": base, "core.yml": CORE, "extra.yml": _glossary("extra", {"slope": "s"})}
     local_core = _glossary("core", {"local-angle": "local angle"})
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT, "glossary-core.yml": local_core})
-    assert _build(root, MemoryProvider(_states(library))).issues == []
-    assert _terms(root) == {
-        "curve": (LIBRARY, "base.yml"),
+    provider = MemoryProvider(_states(library))
+    assert _build(root, provider).issues == []
+    assert _terms(root, provider) == {
+        "curve": (LIBRARY, "library:base.yml"),
         "manifold": (None, "glossary-project.yml"),
-        "angle": (LIBRARY, "core.yml"),
-        "slope": (LIBRARY, "extra.yml"),
-        "torus": (ATLAS, "shapes.yml"),
+        "angle": (LIBRARY, "library:core.yml"),
+        "slope": (LIBRARY, "library:extra.yml"),
+        "torus": (ATLAS, "atlas:shapes.yml"),
     }
 
 
@@ -289,8 +317,9 @@ def test_target_in_a_source_names_a_repository_of_the_consumer_context(tmp_path:
     base = _glossary("base", {"curve": "curve"}, [{"repository": CONSUMER, "id": "local"}])
     local = _glossary("local", {"own": "own"})
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT, "glossary-local.yml": local})
-    assert _build(root, MemoryProvider(_states({"base.yml": base}))).issues == []
-    assert _terms(root)["own"] == (None, "glossary-local.yml")
+    provider = MemoryProvider(_states({"base.yml": base}))
+    assert _build(root, provider).issues == []
+    assert _terms(root, provider)["own"] == (None, "glossary-local.yml")
 
 
 def test_repeated_source_is_read_once(tmp_path: Path) -> None:
@@ -309,7 +338,7 @@ def test_repeated_source_is_read_once(tmp_path: Path) -> None:
     root = _consumer(tmp_path, {"glossary-project.yml": project})
     assert _build(root, provider).issues == []
     assert provider.reads[(COMMITS[LIBRARY], "base.yml")] == 1
-    assert _terms(root)["torus"] == (ATLAS, "shapes.yml")
+    assert _terms(root, provider)["torus"] == (ATLAS, "atlas:shapes.yml")
 
 
 @pytest.mark.parametrize(
@@ -366,8 +395,10 @@ def test_source_breaking_its_schema_is_reported_in_it_and_left_unread(tmp_path: 
 
 
 def test_unread_source_is_an_error_at_the_key_from(tmp_path: Path) -> None:
-    """Anagraphe reports an absent state as a warning; for an import, it is an error."""
-    root = _consumer(tmp_path, {"glossary-project.yml": PROJECT})
+    """Anagraphe reports an absent state as a warning; for an import, it is an error, which stops
+    the writes of the build, the table of a valid notation included."""
+    records = {"glossary-project.yml": PROJECT, "notation-local.yml": _local_notation([])}
+    root = _consumer(tmp_path, records, outputs=[TABLE])
     issues = _build(root, MemoryProvider({})).issues
     assert [(issue.check, issue.severity, issue.resource, issue.pointer) for issue in issues] == [
         ("unreadable-target-state", Severity.ERROR, "glossary-project.yml", "/imports/0/from")
@@ -382,8 +413,9 @@ def test_source_read_without_the_schemas_of_its_contract(tmp_path: Path) -> None
     configuration = yaml.safe_load((root / "anagraphe.yml").read_text())
     del configuration["targets"]["records"]
     (root / "anagraphe.yml").write_bytes(_yaml(configuration))
-    assert _build(root, MemoryProvider(_states())).issues == []
-    assert _terms(root)["curve"] == (LIBRARY, "base.yml")
+    provider = MemoryProvider(_states())
+    assert _build(root, provider).issues == []
+    assert _terms(root, provider)["curve"] == (LIBRARY, "library:base.yml")
 
 
 def _target(identifier: str, repository: str = LIBRARY) -> dict[str, str]:
@@ -503,9 +535,10 @@ def test_followed_rename_is_a_warning_and_reads_the_source(tmp_path: Path, check
     source, states, _ = PLANTED[check]
     project = _glossary("project", {"manifold": "manifold"}, [source])
     root = _consumer(tmp_path, {"glossary-project.yml": project})
-    result = _build(root, _provider(states))
+    provider = _provider(states)
+    result = _build(root, provider)
     assert [(issue.check, issue.severity) for issue in result.issues] == [(check, Severity.WARNING)]
-    assert _terms(root)["curve"] == (LIBRARY, "base.yml")
+    assert _terms(root, provider)["curve"] == (LIBRARY, "library:base.yml")
 
 
 # --- the limits of a closure --------------------------------------------------------------------
@@ -571,12 +604,13 @@ def test_receipt_lists_each_input_ordered_by_repository_commit_and_identifier(
     )
     states = _states({"base.yml": base, "core.yml": CORE})
     root = _consumer(tmp_path, {"glossary-project.yml": project})
-    assert _build(root, MemoryProvider(states)).issues == []
+    provider = MemoryProvider(states)
+    assert _build(root, provider).issues == []
 
     def digest(repository: str, path: str) -> str:
         return hashlib.sha256(states[COMMITS[repository]][path].data).hexdigest()
 
-    assert _document(root, "terms.yml")["inputs"] == [
+    assert [item.to_data() for item in _project(root, provider).inputs()] == [
         {
             "repository": ATLAS,
             "commit": COMMITS[ATLAS],
@@ -599,11 +633,16 @@ def test_receipt_lists_each_input_ordered_by_repository_commit_and_identifier(
 
 
 def test_document_without_imported_records_holds_no_receipt(tmp_path: Path) -> None:
-    root = _consumer(tmp_path, {"glossary-project.yml": _glossary("project", {"m": "m"})})
+    records = {
+        "glossary-project.yml": _glossary("project", {"m": "m"}),
+        "notation-local.yml": _local_notation([]),
+    }
+    root = _consumer(tmp_path, records, outputs=[TABLE])
     assert _build(root, MemoryProvider({})).issues == []
-    data = _document(root, "terms.yml")
+    assert _project(root, MemoryProvider({})).inputs() == ()
+    data = _document(root, "table.yml")
     assert "inputs" not in data
-    assert list(SchemaValidator().contract_errors(CONTRACT_SCHEMAS[TERM_TABLE], data)) == []
+    assert list(SchemaValidator().contract_errors(CONTRACT_SCHEMAS[MACRO_TABLE], data)) == []
 
 
 # --- the versions of the records ----------------------------------------------------------------
@@ -620,14 +659,15 @@ def test_records_of_version_1_are_still_read(tmp_path: Path) -> None:
         "id": "old",
         "entries": {"w": {"denotes": "model:values", "body": "W"}},
     }
-    outputs = [TERMS, {"product": "macro-table", "notations": ["old"], "path": "out/table.yml"}]
+    outputs = [{"product": "macro-table", "notations": ["old"], "path": "out/table.yml"}]
     root = _consumer(
         tmp_path,
         {"glossary-project.yml": PROJECT, "notation-old.yml": notation},
         outputs=outputs,
     )
-    assert _build(root, MemoryProvider(_states({"base.yml": base, "core.yml": core}))).issues == []
-    assert _terms(root)["angle"] == (LIBRARY, "core.yml")
+    provider = MemoryProvider(_states({"base.yml": base, "core.yml": core}))
+    assert _build(root, provider).issues == []
+    assert _terms(root, provider)["angle"] == (LIBRARY, "library:core.yml")
     [entry] = _document(root, "table.yml")["entries"]
     assert (entry["target"], entry["arity"]) == (None, 0)
 
@@ -731,18 +771,7 @@ VARIANT = {
 def _compose_overlay(root: Path, provider: StateProvider) -> tuple[object, IssueSink]:
     """Apply the overlay `variant` of a consumer through the composer, returning the composition
     and the issues."""
-    configuration = load_configuration(root, root / "onomasia.yml")
-    sink = IssueSink(configuration.severities)
-    validator = SchemaValidator()
-    opened = open_repository(root, provider=provider)
-    repository = opened.identity.id
-    composer = Composer(
-        load_records(FileRecordSource(root, configuration.records), validator, sink, repository),
-        sink,
-        repository=repository,
-        sources=AnagrapheSources(opened, validator, sink),
-        limits=configuration.imports,
-    )
+    composer, sink = _composer(root, provider)
     [overlay] = composer.records(RecordKind.OVERLAY)
     return composer.apply_overlay(overlay), sink
 
@@ -876,7 +905,8 @@ def test_serializations_state_each_input_in_order(tmp_path: Path) -> None:
         ]
     )
     states = _states(library, {"shapes.yml": shapes})
-    root = _consumer(tmp_path, {"notation-local.yml": notation}, outputs=SERIALIZATIONS)
+    outputs = [*SERIALIZATIONS, TABLE]
+    root = _consumer(tmp_path, {"notation-local.yml": notation}, outputs=outputs)
     package, preamble, inputs = _serialized(root, MemoryProvider(states))
 
     def item(repository: str, identifier: str, path: str) -> dict[str, str]:
@@ -895,6 +925,7 @@ def test_serializations_state_each_input_in_order(tmp_path: Path) -> None:
     assert package[1:4] == lines and package[4] == "\\NeedsTeXFormat{LaTeX2e}"
     assert preamble[1:4] == lines and preamble[4] == "\\newcommand{\\lam}{\\lambda}"
     assert inputs == expected
+    assert _document(root, "table.yml")["inputs"] == expected
 
 
 def test_serializations_without_imported_records_state_no_input(tmp_path: Path) -> None:
@@ -905,29 +936,26 @@ def test_serializations_without_imported_records_state_no_input(tmp_path: Path) 
     assert inputs == []
 
 
-# --- the location of a gloss --------------------------------------------------------------------
+# --- the location of a term ---------------------------------------------------------------------
 
 
-def test_gloss_of_a_remote_term_names_its_repository_its_commit_and_its_path(
+def test_remote_term_names_its_repository_its_commit_and_its_path(
     tmp_path: Path,
 ) -> None:
     root = _consumer(tmp_path, {"glossary-project.yml": PROJECT})
-    assert _build(root, MemoryProvider(_states({"records/base.yml": BASE}))).issues == []
-    data = _document(root, "terms.yml")
-    glosses = {term["id"]: term["gloss"] for term in data["terms"]}
-    assert glosses["curve"] == {
-        "text": "the curve",
-        "resource": "records/base.yml",
-        "pointer": "/terms/curve/gloss",
-        "repository": LIBRARY,
-        "commit": COMMITS[LIBRARY],
-    }
-    assert glosses["manifold"] == {
-        "text": "the manifold",
-        "resource": "glossary-project.yml",
-        "pointer": "/terms/manifold/gloss",
-    }
-    assert not list(SchemaValidator().contract_errors(CONTRACT_SCHEMAS[TERM_TABLE], data))
+    provider = MemoryProvider(_states({"records/base.yml": BASE}))
+    assert _build(root, provider).issues == []
+    composition = _project(root, provider)
+    curve, manifold = (composition.sections["terms"][name] for name in ("curve", "manifold"))
+    assert isinstance(curve.entry, Term) and isinstance(manifold.entry, Term)
+    assert (curve.entry.gloss, manifold.entry.gloss) == ("the curve", "the manifold")
+    assert curve.record.origin is not None and manifold.record.origin is None
+    assert curve.record.origin.repository == LIBRARY
+    assert curve.record.origin.commit == COMMITS[LIBRARY]
+    assert curve.record.resource == "library:records/base.yml"
+    assert manifold.record.resource == "glossary-project.yml"
+    assert composition.pointer("terms", "curve") == "/imports/0"
+    assert composition.pointer("terms", "manifold") == "/terms/manifold"
 
 
 # --- the schemas --------------------------------------------------------------------------------
@@ -955,7 +983,6 @@ def test_the_schemas_published_with_the_targets_carry_examples() -> None:
         "macro-table.schema.yml",
         "notation.schema.yml",
         "overlay.schema.yml",
-        "term-table.schema.yml",
     ]
 
 
@@ -1053,9 +1080,8 @@ def test_git_provider_reads_the_source_from_a_local_clone(
     monkeypatch.setenv("ANAGRAPHE_REPOSITORIES", str(machine))
     monkeypatch.setitem(COMMITS, LIBRARY, _git(clone, "rev-parse", "HEAD"))
     root = _consumer(tmp_path / "study", {"glossary-project.yml": PROJECT})
-    result = _build(root, git_provider())
-    assert result.issues == []
-    assert _document(root, "terms.yml")["inputs"] == [
+    assert _build(root, git_provider()).issues == []
+    assert [item.to_data() for item in _project(root, git_provider()).inputs()] == [
         {
             "repository": LIBRARY,
             "commit": COMMITS[LIBRARY],

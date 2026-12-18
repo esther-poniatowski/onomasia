@@ -125,7 +125,7 @@ checks:
     gloss: an item of the denotes targets gives a unit other arguments than an earlier item, and the later item applies
   unresolved-output:
     severity: error
-    gloss: an output of the build names a notation, an overlay or a glossary that no record holds
+    gloss: an output of the build names a notation or an overlay that no record holds
   invalid-form:
     severity: error
     gloss: a written form given as a regular expression does not compile, names a group, holds a backreference, or matches the empty string

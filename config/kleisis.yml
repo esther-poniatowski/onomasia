@@ -1,4 +1,4 @@
-# Configuration of Kleisis for the schemas of Onomasia: its record formats and the five contracts
+# Configuration of Kleisis for the schemas of Onomasia: its record formats and the four contracts
 # of the documents that it reads and writes.
 _schema: kleisis:configuration@1
 
@@ -17,7 +17,6 @@ exports:
   - onomasia:scope-table@1
   - onomasia:macro-table@2
   - onomasia:macro-lookup@2
-  - onomasia:term-table@1
 
 dependencies:
   # Anagraphe supplies the addressing schema that the logical targets of the records reference by

@@ -70,6 +70,9 @@ CONFIGURATION_FORMAT = "onomasia:configuration@1"
 RETIRED_FORMAT_KEY = "schema_version"
 """Key that named the version of the layout before `_schema`, rejected with its replacement."""
 
+REMOVED_PRODUCT = "term-table"
+"""Product that a former release wrote, rejected with the instruction to delete its output."""
+
 CONFIGURATION_FILE = "onomasia.yml"
 """Name of the configuration file."""
 
@@ -189,7 +192,6 @@ class Product(Enum):
 
     MACRO_TABLE = "macro-table"
     MACRO_LOOKUP = "macro-lookup"
-    TERM_TABLE = "term-table"
     LATEX_PACKAGE = "latex-package"
     MATHJAX_PREAMBLE = "mathjax-preamble"
     PYTHON_EXPANDER = "python-expander"
@@ -207,18 +209,15 @@ class Output:
     path : Path
         File written, resolved against the root.
     notations : tuple[str, ...]
-        Notations composed into a macro product, in order.
+        Notations composed into the product, in order.
     overlays : tuple[str, ...]
         Overlays applied to those notations, in order.
-    glossary : str | None
-        Glossary of a term table.
     """
 
     product: Product
     path: Path
     notations: tuple[str, ...] = ()
     overlays: tuple[str, ...] = ()
-    glossary: str | None = None
 
 
 @dataclass(frozen=True)
@@ -413,22 +412,22 @@ def _typography(fields: Fields) -> Typography:
 
 
 def _output(root: Path, data: object, index: int) -> Output:
-    """Read one output of the build, the keys it requires depending on its product."""
+    """Read one output of the build: its product, its file, its notations and its overlays."""
     if not isinstance(data, Mapping):
         raise ConfigurationError(f"build.outputs.{index}: expected a mapping")
     fields = Fields(data, f"build.outputs.{index}", "configuration")
+    name = fields.string("product")
+    if name == REMOVED_PRODUCT:
+        raise fields.error("product", f"{name} is removed; delete this output")
     try:
-        product = Product(fields.string("product"))
+        product = Product(name)
     except ValueError as error:
         choices = ", ".join(member.value for member in Product)
         raise fields.error("product", f"expected one of {choices}") from error
     path = root / fields.string("path")
-    if product is Product.TERM_TABLE:
-        output = Output(product, path, glossary=fields.string("glossary"))
-    else:
-        output = Output(
-            product, path, fields.strings("notations"), fields.strings("overlays", default=())
-        )
+    output = Output(
+        product, path, fields.strings("notations"), fields.strings("overlays", default=())
+    )
     fields.finish()
     return output
 

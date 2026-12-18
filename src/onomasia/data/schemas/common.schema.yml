@@ -39,15 +39,6 @@ $defs:
         properties:
           regex: {type: string, minLength: 1}
           description: {$ref: '#/$defs/text'}
-  normal-form:
-    description: A written form of a document, a literal string or a regular expression.
-    oneOf:
-      - {type: string, minLength: 1}
-      - type: object
-        additionalProperties: false
-        required: [regex]
-        properties:
-          regex: {type: string, minLength: 1}
   contexts:
     type: object
     description: Values of each context dimension of the vocabulary that the item suits.

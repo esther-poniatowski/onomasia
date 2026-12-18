@@ -23,6 +23,7 @@ The packaged file `data/defaults.yml` supplies the vocabulary, the typography an
 - a `_schema` absent or other than `onomasia:configuration@1`, or a retired `schema_version`;
 - an unknown key, a missing required key, or a value of the wrong type;
 - a `default_status` absent from the statuses;
+- an unknown product, or the removed product `term-table`;
 - `digit_names` other than ten words of letters;
 - a check absent from the catalog, or a severity other than `error`, `warning` and `off`;
 - a path under `texts` naming no file, or a glob of `texts.paths` or `texts.exclude` leaving the root;
@@ -74,18 +75,14 @@ The section `resolution` of that configuration declares the repositories that ar
 
 ## Outputs
 
-Each output names its product under `product` and its file under `path`, relative to the root. The other keys of an output depend on its product:
+Each output names its product under `product` and its file under `path`, relative to the root. An output also names its notations under `notations`, composed in order, and may name overlays under `overlays`, each overlay changing one of those notations. An output naming an [overlay of a notation of another repository](formats.md#^remote-overlays) is reported as `unresolved-output`, and is not built.
 
-- a term table names its glossary under `glossary`;
-- every other product names its notations under `notations`, composed in order, and may name overlays under `overlays`, each overlay changing one of those notations. An output naming an [overlay of a notation of another repository](formats.md#^remote-overlays) is reported as `unresolved-output`, and is not built.
-
-The six products are the following:
+The five products are the following:
 
 | Product | Content |
 | --- | --- |
 | `macro-table` | the document `onomasia:macro-table@2` |
 | `macro-lookup` | the document `onomasia:macro-lookup@2` |
-| `term-table` | the document `onomasia:term-table@1` |
 | `latex-package` | a LaTeX package named after its file |
 | `mathjax-preamble` | the definitions of the macros, for a preamble plugin of Obsidian |
 | `python-expander` | a Python module expanding the macros in mathtext |

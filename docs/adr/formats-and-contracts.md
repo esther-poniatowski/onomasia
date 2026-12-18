@@ -3,7 +3,7 @@ tags:
   - decision
 status: accepted
 created: 2026-11-03
-revised: 2026-11-10
+revised: 2026-12-18
 index: "[Architecture decisions](docs/adr/_index.md)"
 aliases:
   - Formats and contracts decision
@@ -215,6 +215,10 @@ The [record formats](../formats.md), the [configuration](../configuration.md) an
 | --- | --- | --- |
 | Writing the outputs unaffected by the error | Partial progress | An output may read a record holding the error, so a document would print from a defective table without any report |
 | **No output written** | The former outputs stay whole and consistent | Taken |
+
+## Amendment of 2026-12-18
+
+**No term table.** The contract `onomasia:term-table@1` and the product `term-table` are removed, since no reader of the table remains. Hermeneia, its only declared reader, never read the table, and now reads no glossary. Therefore, Hermeneia no longer follows Onomasia in the order of the contracts. Onomasia rejects a configuration that still declares the product, and its message states that the product is removed. ^no-term-table
 
 ## Open points
 

@@ -3,6 +3,7 @@ tags:
   - decision
 status: accepted
 created: 2026-11-17
+revised: 2026-12-18
 index: "[Architecture decisions](docs/adr/_index.md)"
 aliases:
   - Imports across repositories decision
@@ -69,6 +70,10 @@ Anagraphe reads one verified record for Onomasia, through its [record resolver](
 1. Mixture moves the commit of Onomasia in its schema resources past `56f52f9`, and its registry lists its glossary.
 2. Onomasia publishes the new versions of the contracts, and composes the closure.
 3. The thesis declares Mixture under `resolution.repositories` and imports `from: {repository: mixture-input-encoding, id: mixture-input-encoding}`. Then, the thesis removes `vendor/mixture-input-encoding/`, and its gate workflow fetches the states before its checks.
+
+## Amendment of 2026-12-18
+
+**No output locating a record.** The term table is [removed](formats-and-contracts.md#^no-term-table), since no reader of it remains. No other output states the path of a record. The [rule on the location of a record](#^location) still binds every output that states such a path. ^no-located-record
 
 ## Open points
 

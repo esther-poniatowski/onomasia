@@ -46,7 +46,6 @@ from .contracts import (
     macro_table_document,
     read_scope_table,
     read_signatures,
-    term_table_document,
 )
 from .errors import ConfigurationError
 from .imports import AnagrapheSources
@@ -336,15 +335,6 @@ class _Builder:
 
     def content(self, index: int, output: Output) -> str | None:
         """Compute the text of one output, or None when it cannot be built."""
-        if output.product is Product.TERM_TABLE:
-            composition = self._composer.compose(RecordKind.GLOSSARY, output.glossary or "")
-            if composition is None:
-                self._unresolved(index, "glossary", f"no glossary {output.glossary}")
-                return None
-            document = term_table_document(
-                composition, self._sources, self._configuration.vocabulary.default_status
-            )
-            return yaml.safe_dump(document, allow_unicode=True, sort_keys=False)
         table = self._table(index, output)
         if table is None:
             return None

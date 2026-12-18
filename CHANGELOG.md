@@ -133,6 +133,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `entry-status` also reports the printed body of a reported entry, with the replacement.
 - A printed body opening on a letter matches only where no letter or backslash precedes it.
 
+### Removed
+
+- **Breaking:** the contract `onomasia:term-table@1`, its schema and the product `term-table` of
+  the build are removed, since no tool read the table. A configuration declaring an output of this
+  product stops the command with status 2, and the message asks to delete that output. The
+  composition and the checks of glossaries are unchanged.
+- **Breaking:** the code that only the term table used is removed: the field `path` of `Input`, the
+  field `glossary` of `Output`, and the definition `normal-form` of `common.schema.yml`. The
+  `resource` of a record of another repository still states its path, as `repository:path`.
+
 ### Security
 
 - The field `sources` of a built document, and the header of a generated package, name the remote
