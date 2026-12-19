@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The schema `configuration.schema.yml` states the format `onomasia:configuration@1` of
+  `onomasia.yml`, and the schema registry exports it, so that a consumer can validate its
+  configuration. The schema names each check of the catalog. The parser is unchanged, and alone
+  checks the constraints that a schema does not state, such as a path naming no file or a default
+  status absent from the statuses.
 - `onomasia:glossary@2` and `onomasia:notation@2`, whose key `from` names the source of an import by
   an identifier, or by a logical target of Anagraphe `{repository, id}` for a record of another
   repository. The target form declares `x-target-contract` with the contract of the importing

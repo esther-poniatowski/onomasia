@@ -1,5 +1,5 @@
-# Configuration of Kleisis for the schemas of Onomasia: its record formats and the four contracts
-# of the documents that it reads and writes.
+# Configuration of Kleisis for the schemas of Onomasia: the format of its configuration, its record
+# formats and the four contracts of the documents that it reads and writes.
 _schema: kleisis:configuration@1
 
 paths:
@@ -7,6 +7,7 @@ paths:
   registry: specs/schema-registry.yml
 
 exports:
+  - onomasia:configuration@1
   - onomasia:glossary@1
   - onomasia:glossary@2
   - onomasia:notation@1

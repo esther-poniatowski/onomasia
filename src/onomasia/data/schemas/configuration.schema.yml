@@ -1,0 +1,293 @@
+# Format of the configuration of a consumer, onomasia:configuration@1: the file onomasia.yml. The
+# schema accepts what the parser of src/onomasia/configuration.py accepts, so a section or an
+# optional list left null reads as absent. The parser alone checks what depends on the machine, on
+# Merismos or on another value of the file, such as a path naming no file or a default status
+# absent from the statuses. The tests of tests/test_configuration_schema.py hold both together.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: configuration.schema.yml
+title: Configuration
+description: Configuration of a consumer, whose seven sections are each optional.
+type: object
+additionalProperties: false
+required: [_schema]
+properties:
+  _schema:
+    const: 'onomasia:configuration@1'
+    description: The format of the file, written as its first key.
+  records:
+    type: [object, 'null']
+    additionalProperties: false
+    description: Where the records of the consumer live.
+    properties:
+      glossaries:
+        $ref: '#/$defs/optional-texts'
+        description: The globs of the glossaries, relative to the root; no record by default.
+      notations:
+        $ref: '#/$defs/optional-texts'
+        description: The globs of the notations, relative to the root; no record by default.
+      overlays:
+        $ref: '#/$defs/optional-texts'
+        description: The globs of the overlays, relative to the root; no record by default.
+      exclude:
+        $ref: '#/$defs/optional-texts'
+        description: The globs or folders left out of every format; none by default.
+  vocabulary:
+    type: [object, 'null']
+    additionalProperties: false
+    description: >-
+      Which value sets the records use. The section replaces the packaged section as a whole.
+    required: [statuses, default_status, relations]
+    properties:
+      statuses:
+        type: object
+        # The default status is one of the statuses, so at least one exists.
+        minProperties: 1
+        # YAML reads an unquoted key such as 1 or on as another type than a string.
+        propertyNames: {type: string}
+        additionalProperties: {$ref: '#/$defs/status'}
+        description: Each status, with its requirement of a replacement and its effect on texts.
+      default_status:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: The status of an entry declaring none, among the statuses.
+      contexts:
+        type: [object, 'null']
+        propertyNames: {type: string}
+        additionalProperties: {type: array, items: {type: string}}
+        description: Each dimension of the contexts, with its values; no dimension when absent.
+      relations:
+        $ref: '#/$defs/texts'
+        description: The relations admitted between terms.
+  typography:
+    type: [object, 'null']
+    additionalProperties: false
+    description: >-
+      How the symbols are named and printed. The section replaces the packaged section as a whole.
+    required: [base_placeholder, macro_prefix, digit_names, maximum_parameters]
+    properties:
+      base_placeholder:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: The placeholder of the base in a template.
+      macro_prefix:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: The prefix of derived macro names.
+      digit_names:
+        type: array
+        minItems: 10
+        maxItems: 10
+        items:
+          $ref: 'common.schema.yml#/$defs/text'
+          # Any ASCII character other than a letter. The parser also rejects the characters beyond
+          # ASCII that are no letters, which no pattern states alike in every regular expression
+          # dialect.
+          not: {pattern: '[\x00-\x40\x5B-\x60\x7B-\x7F]'}
+        description: The ten words of letters replacing the digits 0 to 9 in a derived name.
+      maximum_parameters:
+        type: integer
+        description: The largest number of parameters of a macro.
+  build:
+    type: [object, 'null']
+    additionalProperties: false
+    description: Which outputs the build writes.
+    properties:
+      denotes_targets:
+        $ref: '#/$defs/optional-texts'
+        description: >-
+          The documents of denotes targets read by the build, relative to the root; none by
+          default.
+      outputs:
+        type: [array, 'null']
+        items: {$ref: '#/$defs/output'}
+        description: The outputs to write; none by default.
+  checks:
+    type: [object, 'null']
+    additionalProperties: false
+    description: >-
+      How severely each check reports. The section changes only the checks named in it, and a check
+      left out keeps its severity in the catalog, data/defaults.yml.
+    properties:
+      invalid-yaml: {$ref: '#/$defs/severity'}
+      duplicate-key: {$ref: '#/$defs/severity'}
+      unknown-format: {$ref: '#/$defs/severity'}
+      wrong-format: {$ref: '#/$defs/severity'}
+      schema-violation: {$ref: '#/$defs/severity'}
+      duplicate-record: {$ref: '#/$defs/severity'}
+      unresolved-import: {$ref: '#/$defs/severity'}
+      import-cycle: {$ref: '#/$defs/severity'}
+      unresolved-import-entry: {$ref: '#/$defs/severity'}
+      import-conflict: {$ref: '#/$defs/severity'}
+      duplicate-alias: {$ref: '#/$defs/severity'}
+      import-limit: {$ref: '#/$defs/severity'}
+      duplicate-entry: {$ref: '#/$defs/severity'}
+      unresolved-reference: {$ref: '#/$defs/severity'}
+      unknown-status: {$ref: '#/$defs/severity'}
+      missing-replacement: {$ref: '#/$defs/severity'}
+      unknown-context: {$ref: '#/$defs/severity'}
+      unknown-relation: {$ref: '#/$defs/severity'}
+      form-collision: {$ref: '#/$defs/severity'}
+      rule-shadows-term: {$ref: '#/$defs/severity'}
+      missing-body: {$ref: '#/$defs/severity'}
+      ambiguous-body: {$ref: '#/$defs/severity'}
+      body-collision: {$ref: '#/$defs/severity'}
+      unneeded-overload: {$ref: '#/$defs/severity'}
+      undeclared-entry: {$ref: '#/$defs/severity'}
+      missing-gloss: {$ref: '#/$defs/severity'}
+      gloss-with-target: {$ref: '#/$defs/severity'}
+      unnormalized-target: {$ref: '#/$defs/severity'}
+      unresolved-overlay: {$ref: '#/$defs/severity'}
+      unknown-override: {$ref: '#/$defs/severity'}
+      template-without-placeholder: {$ref: '#/$defs/severity'}
+      reserved-prefix: {$ref: '#/$defs/severity'}
+      macro-name-collision: {$ref: '#/$defs/severity'}
+      ambiguous-target: {$ref: '#/$defs/severity'}
+      too-many-parameters: {$ref: '#/$defs/severity'}
+      missing-separator: {$ref: '#/$defs/severity'}
+      macro-cycle: {$ref: '#/$defs/severity'}
+      invalid-contract: {$ref: '#/$defs/severity'}
+      invalid-item: {$ref: '#/$defs/severity'}
+      conflicting-arguments: {$ref: '#/$defs/severity'}
+      unresolved-output: {$ref: '#/$defs/severity'}
+      invalid-form: {$ref: '#/$defs/severity'}
+      invalid-frame: {$ref: '#/$defs/severity'}
+      forbidden-form: {$ref: '#/$defs/severity'}
+      frame-mismatch: {$ref: '#/$defs/severity'}
+      term-status: {$ref: '#/$defs/severity'}
+      entry-status: {$ref: '#/$defs/severity'}
+      unknown-macro: {$ref: '#/$defs/severity'}
+      raw-printed-form: {$ref: '#/$defs/severity'}
+      unresolved-text-binding: {$ref: '#/$defs/severity'}
+      unknown-audience: {$ref: '#/$defs/severity'}
+      unreadable-text: {$ref: '#/$defs/severity'}
+      unknown-repository: {$ref: '#/$defs/severity'}
+      renamed-repository: {$ref: '#/$defs/severity'}
+      unreadable-target-state: {$ref: '#/$defs/severity'}
+      invalid-target-state: {$ref: '#/$defs/severity'}
+      invalid-target-repository: {$ref: '#/$defs/severity'}
+      invalid-record-registry: {$ref: '#/$defs/severity'}
+      unverified-target: {$ref: '#/$defs/severity'}
+      unknown-record: {$ref: '#/$defs/severity'}
+      renamed-target: {$ref: '#/$defs/severity'}
+      retired-target: {$ref: '#/$defs/severity'}
+      escaping-target-path: {$ref: '#/$defs/severity'}
+      linked-target-path: {$ref: '#/$defs/severity'}
+      stale-target-registry: {$ref: '#/$defs/severity'}
+      unreadable-record: {$ref: '#/$defs/severity'}
+      target-contract-mismatch: {$ref: '#/$defs/severity'}
+      unbound-target: {$ref: '#/$defs/severity'}
+  texts:
+    type: [object, 'null']
+    additionalProperties: false
+    description: >-
+      Which texts are checked, and how they are read. Each reading key left out takes its packaged
+      value.
+    required: [anagraphe, paths]
+    properties:
+      anagraphe:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: >-
+          The configuration of Anagraphe, relative to the root, whose section bindings names the
+          keys of the roles onomasia.glossary, onomasia.notation and onomasia.audiences.
+      paths:
+        type: array
+        items: {$ref: '#/$defs/inner-glob'}
+        description: The globs of the texts, relative to the root.
+      exclude:
+        type: [array, 'null']
+        items: {$ref: '#/$defs/inner-glob'}
+        description: The globs or folders left out of the texts; none by default.
+      scope_table:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: >-
+          The scope table relating the audiences, relative to the root. When absent, each audience
+          relates to itself only, and no audience is checked.
+      masked:
+        $ref: '#/$defs/optional-texts'
+        description: >-
+          The kinds of Merismos masked before prose is matched; frontmatter, code, mathematics and
+          link destinations by default.
+      math:
+        $ref: '#/$defs/optional-texts'
+        description: >-
+          The kinds of Merismos holding the mathematics checked against the notations; inline and
+          display mathematics by default.
+      determiners:
+        $ref: '#/$defs/optional-texts'
+        description: The words admitted, one at most, before the slot of a frame.
+      syntax:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: >-
+          The syntax file of Merismos for the Markdown dialect; the packaged Obsidian syntax by
+          default.
+  imports:
+    type: [object, 'null']
+    additionalProperties: false
+    description: >-
+      How far the imports of a record may reach. Each key left out takes its packaged value.
+    properties:
+      depth:
+        $ref: '#/$defs/limit'
+        description: The levels of imports below a record.
+      records:
+        $ref: '#/$defs/limit'
+        description: The records of the closure of a record, the record itself included.
+      bytes:
+        $ref: '#/$defs/limit'
+        description: The bytes of the documents of the records of a closure.
+
+$defs:
+  texts:
+    type: array
+    items: {$ref: 'common.schema.yml#/$defs/text'}
+  optional-texts:
+    type: [array, 'null']
+    items: {$ref: 'common.schema.yml#/$defs/text'}
+  inner-glob:
+    $ref: 'common.schema.yml#/$defs/text'
+    description: A glob staying below the root, so neither absolute nor holding a segment `..`.
+    not: {pattern: '^/|(?:^|/)\.\.(?![^/])'}
+  limit:
+    type: integer
+    minimum: 1
+  severity:
+    # YAML 1.1 reads a bare off as false.
+    enum: [error, warning, 'off', false]
+    description: The severity of a check, error, warning or off.
+  status:
+    type: object
+    additionalProperties: false
+    required: [requires_replacement]
+    properties:
+      requires_replacement:
+        type: boolean
+        description: Whether an entry of the status names its replacement under superseded_by.
+      in_texts:
+        type: [object, 'null']
+        additionalProperties: false
+        description: The effect of the status on texts.
+        properties:
+          term:
+            $ref: '#/$defs/severity'
+            description: >-
+              The severity of a use of a term or of the macro of an entry of the status; off by
+              default, when such a use is admitted.
+          rule:
+            $ref: '#/$defs/severity'
+            description: >-
+              The highest severity of a lexical rule of the status, off for a rule binding no text;
+              error by default.
+  output:
+    type: object
+    additionalProperties: false
+    required: [product, path, notations]
+    properties:
+      product:
+        enum: [macro-table, macro-lookup, latex-package, mathjax-preamble, python-expander]
+        description: The product written.
+      path:
+        $ref: 'common.schema.yml#/$defs/text'
+        description: The file written, relative to the root.
+      notations:
+        $ref: '#/$defs/texts'
+        description: The notations composed into the product, in order.
+      overlays:
+        $ref: '#/$defs/optional-texts'
+        description: The overlays applied to those notations, in order; none by default.
