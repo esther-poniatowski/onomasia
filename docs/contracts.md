@@ -61,7 +61,7 @@ The *scope table* maps each audience to its `ancestors` and its `descendants`. E
 - the rule audience is an ancestor of the audience of the text;
 - the rule audience is a descendant of the audience of the text.
 
-An audience absent from the table relates to itself only. The key `texts.scope_table` of the [configuration](configuration.md) names the table. ^scope-table
+An audience absent from the table relates to itself only, and the check `unknown-audience` reports the text that declares it. The key `texts.scope_table` of the [configuration](configuration.md) names the table. ^scope-table
 
 ## Macro table
 

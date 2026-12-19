@@ -53,7 +53,7 @@ The file names its format under `_schema: onomasia:configuration@1`, as its firs
 | `texts.anagraphe` | the configuration of Anagraphe, relative to the root, whose section `bindings` names the keys of the roles `onomasia.glossary`, `onomasia.notation` and `onomasia.audiences` | required |
 | `texts.paths` | the globs of the texts, relative to the root | required |
 | `texts.exclude` | the globs or folders left out of the texts | none |
-| `texts.scope_table` | the scope table relating the audiences, relative to the root | each audience relates to itself only |
+| `texts.scope_table` | the scope table relating the audiences, relative to the root | each audience relates to itself only, and no audience is checked |
 | `texts.masked` | the kinds of Merismos masked before prose is matched | frontmatter, code, mathematics and link destinations |
 | `texts.math` | the kinds of Merismos holding the mathematics checked against the notations | inline and display mathematics |
 | `texts.determiners` | the words admitted, one at most, before the slot of a frame | `the`, `a`, `an`, `this`, `that`, `these`, `those`, `each`, `every`, `its`, `their` |

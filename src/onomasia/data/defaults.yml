@@ -153,6 +153,9 @@ checks:
   unresolved-text-binding:
     severity: error
     gloss: a binding of a text names a glossary or a notation that no record holds
+  unknown-audience:
+    severity: warning
+    gloss: a binding of a text names an audience that the scope table does not list
   unreadable-text:
     severity: error
     gloss: a text cannot be read as UTF-8

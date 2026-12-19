@@ -174,6 +174,55 @@ def test_scope_table_extends_the_audiences_of_a_text(tmp_path: Path) -> None:
     assert lines.count(8) == 2
 
 
+def _unknown_audiences(root: Path) -> list[tuple]:
+    """Return each issue on an unknown audience, as its resource, its severity and its pointer."""
+    issues = [issue for issue in _issues(root) if issue[2] == "unknown-audience"]
+    return [(resource, severity, pointer) for resource, _, _, severity, pointer in issues]
+
+
+def _scoped(*audiences: str, invalid: tuple[str, ...] = ()) -> dict[str, object]:
+    """Return a scope table listing audiences, with the configuration that names the table."""
+    rows: dict[str, object] = {name: {"ancestors": [], "descendants": []} for name in audiences}
+    rows.update({name: {"ancestors": "none"} for name in invalid})
+    table = {"_schema": "onomasia:scope-table@1", "sources": [], "audiences": rows}
+    texts = {**CONFIGURATION["texts"], "scope_table": "scope.yml"}
+    return {"scope.yml": table, "onomasia.yml": {**CONFIGURATION, "texts": texts}}
+
+
+def test_audience_absent_from_the_scope_table_is_a_warning(tmp_path: Path) -> None:
+    """The index declares the audience of several notes, and is reported once."""
+    files = {**_scoped("expert"), "notes/b.md": "# B\n"}
+    root = _consumer(tmp_path, files)
+    assert _unknown_audiences(root) == [("notes/_index.md", "warning", "/audiences")]
+
+
+def test_audience_of_a_text_without_record_is_checked(tmp_path: Path) -> None:
+    """A text bound to no glossary and no notation still declares its audiences."""
+    files = {
+        **_scoped("novice"),
+        "notes/_index.md": "# Notes\n",
+        "notes/b.md": "---\naudiences: [novice, ghost]\n---\n# B\n",
+    }
+    assert _unknown_audiences(_consumer(tmp_path, files)) == [
+        ("notes/b.md", "warning", "/audiences")
+    ]
+
+
+def test_listed_audience_passes(tmp_path: Path) -> None:
+    assert _unknown_audiences(_consumer(tmp_path, _scoped("novice"))) == []
+
+
+def test_invalid_row_of_the_scope_table_still_lists_its_audience(tmp_path: Path) -> None:
+    """The row is reported at the table, and the texts naming its audience are not."""
+    root = _consumer(tmp_path, _scoped("expert", invalid=("novice",)))
+    assert _unknown_audiences(root) == []
+    assert "invalid-item" in {issue[2] for issue in _issues(root)}
+
+
+def test_audiences_are_not_checked_without_a_scope_table(tmp_path: Path) -> None:
+    assert _unknown_audiences(_consumer(tmp_path)) == []
+
+
 @pytest.mark.parametrize(
     ("frame", "text", "admitted"),
     [
@@ -221,6 +270,10 @@ PLANTED = {
     "unresolved-text-binding": (
         {"notes/_index.md": "---\nglossary: absent\n---\n# Notes\n"},
         ("notes/_index.md", None, "unresolved-text-binding", "error", "/glossary"),
+    ),
+    "unknown-audience": (
+        _scoped("expert"),
+        ("notes/_index.md", None, "unknown-audience", "warning", "/audiences"),
     ),
     "unreadable-text": (
         {"notes/b.md": b"\xff\xfe not utf-8"},

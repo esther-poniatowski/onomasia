@@ -22,6 +22,9 @@ order of the binding:
 - among the bodies sought, the longest wins where one body opens another, and a body opening on a
   letter is matched only where no letter or backslash precedes it.
 
+An audience of a text that the scope table does not list is reported at its declaration, whether or
+not the text is bound to a record. Without a scope table, no audience is checked.
+
 The status of an entry or a rule lowers the severity of its issue, through the vocabulary of the
 consumer. Each issue is reported at the line of the text holding it.
 
@@ -161,14 +164,35 @@ class TextChecker:  # pylint: disable=too-many-instance-attributes
         self._notations: dict[tuple[str, ...], _Notation] = {}
         self._matchings: dict[tuple[str, str, str], _Matching] = {}
         self._unresolved: set[tuple[str, str, str]] = set()
+        self._unknown: set[Bound] = set()
 
     # --- one text -----------------------------------------------------------------------------
 
-    def binds(self, resource: str) -> bool:
-        """Whether a text is bound to a glossary or a notation, and is therefore checked."""
+    def _binding(self, resource: str) -> TextBinding:
+        """Return the bindings of a text, resolved once."""
         if resource not in self._bound:
             self._bound[resource] = self._bindings.binding(resource)
-        binding = self._bound[resource]
+        return self._bound[resource]
+
+    def check_audiences(self, resource: str) -> None:
+        """Report once each declared audience of a text that the scope table does not list."""
+        if self._scope is None:
+            return
+        for bound in self._binding(resource).audiences:
+            if bound.value in self._scope.audiences or bound in self._unknown:
+                continue
+            self._unknown.add(bound)
+            self._sink.report(
+                "unknown-audience",
+                bound.resource,
+                bound.pointer,
+                f"the scope table lists no audience {bound.value}",
+                discriminator=bound.value,
+            )
+
+    def binds(self, resource: str) -> bool:
+        """Whether a text is bound to a glossary or a notation, so that its content is checked."""
+        binding = self._binding(resource)
         return bool(binding.glossaries or binding.notations)
 
     def check(self, resource: str, source: str) -> None:

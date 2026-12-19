@@ -261,6 +261,7 @@ def _check_texts(
         sink,
     )
     for resource in matched_files(root, texts.paths, texts.exclude):
+        checker.check_audiences(resource)
         if not checker.binds(resource):
             continue
         try:

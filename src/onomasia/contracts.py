@@ -240,17 +240,20 @@ def read_signatures(  # pylint: disable=too-many-locals
 def read_scope_table(
     path: Path, root: Path, validator: SchemaValidator, sink: IssueSink
 ) -> ScopeTable | None:
-    """Read a scope table, or None when its header is invalid; an invalid audience is reported
-    and skipped."""
+    """Read a scope table, or None when its header is invalid; an invalid audience is reported, and
+    then relates to itself only."""
     document = _Reader(root, validator, sink).read(path, SCOPE_TABLE, "audiences")
     if document is None:
         return None
     audiences = cast(Mapping[str, Mapping[str, Sequence[str]]], document.data["audiences"])
     return ScopeTable(
         {
-            audience: frozenset({audience, *scope["ancestors"], *scope["descendants"]})
+            audience: (
+                frozenset({audience})
+                if audience in document.invalid
+                else frozenset({audience, *scope["ancestors"], *scope["descendants"]})
+            )
             for audience, scope in audiences.items()
-            if audience not in document.invalid
         }
     )
 

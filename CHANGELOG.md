@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   across repositories is reported as `import-cycle`.
 - Each finding of the resolver is reported at the key `from` of its import, under the kind of the
   finding. A finding is an error by default when it leaves the source unread.
+- The check `unknown-audience`, a warning by default, reports an audience of a text that the scope
+  table of `texts.scope_table` does not list. The finding lies at the key that declares the
+  audience. The check covers every text of `texts.paths`, whether or not the text is bound to a
+  glossary or a notation.
 - The section `imports` of `onomasia.yml` limits the closure of each record: 8 levels, 64 records
   and 4 MiB of record bytes by default. An exceeded limit is reported as `import-limit`.
 - The optional block `inputs` of each generated document lists the records of other repositories

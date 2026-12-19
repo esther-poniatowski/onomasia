@@ -65,7 +65,7 @@ bindings:
     onomasia.audiences: {key: audiences}
 ```
 
-Only a text bound to a glossary or a notation is read and checked. Before its prose is matched, the regions of the kinds listed under `texts.masked` are masked through Merismos: by default its frontmatter, its code, its mathematics and the destinations of its links. A wikilink without an alias displays its destination, so that destination stays prose. No form spans a masked region. The checks of texts report eight kinds of issue:
+The content of a text is read and checked only when the text is bound to a glossary or a notation. Its audiences are checked in every case. Before its prose is matched, the regions of the kinds listed under `texts.masked` are masked through Merismos: by default its frontmatter, its code, its mathematics and the destinations of its links. A wikilink without an alias displays its destination, so that destination stays prose. No form spans a masked region. The checks of texts report nine kinds of issue:
 
 | Check | Issue |
 | --- | --- |
@@ -76,6 +76,7 @@ Only a text bound to a glossary or a notation is read and checked. Before its pr
 | `unknown-macro` | a macro under the reserved prefix that the bound notations do not define |
 | `raw-printed-form` | the printed body of an entry whose use is admitted, holding a control sequence and taking no parameter, written instead of its macro |
 | `unresolved-text-binding` | a binding naming a glossary or a notation that no record holds, reported at its declaration |
+| `unknown-audience` | a binding naming an audience that the scope table does not list, reported at its declaration as a warning; without `texts.scope_table`, no audience is checked |
 | `unreadable-text` | a text that cannot be read as UTF-8 |
 
 Each issue of a text prints its line after the resource, as in `notes/a.md:6: error forbidden-form: …`. The status of a term, an entry or a rule caps the severity of its issue below the severity of its check, as its [effect on texts](formats.md#^statuses) states. A declaration that Anagraphe cannot read, and a text that the Anagraphe configuration requires to be bound, are reported by the check of Anagraphe. ^texts
