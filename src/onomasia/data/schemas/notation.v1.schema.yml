@@ -10,16 +10,16 @@ x-identifier: id
 required: [_schema, id]
 properties:
   _schema: {const: 'onomasia:notation@1'}
-  id: {$ref: 'common.schema.yml#/$defs/id'}
-  imports: {$ref: 'common.schema.yml#/$defs/imports'}
+  id: {$ref: 'common.v1.schema.yml#/$defs/id'}
+  imports: {$ref: 'common.v1.schema.yml#/$defs/imports'}
   metadata: {type: object, description: Fields of the consumer, which Onomasia does not read.}
   classes:
     type: object
-    propertyNames: {$ref: 'common.schema.yml#/$defs/id'}
-    additionalProperties: {$ref: 'common.schema.yml#/$defs/class'}
+    propertyNames: {$ref: 'common.v1.schema.yml#/$defs/id'}
+    additionalProperties: {$ref: 'common.v1.schema.yml#/$defs/class'}
   entries:
     type: object
-    propertyNames: {$ref: 'common.schema.yml#/$defs/id'}
+    propertyNames: {$ref: 'common.v1.schema.yml#/$defs/id'}
     additionalProperties: {$ref: '#/$defs/entry'}
 
 $defs:
@@ -28,25 +28,25 @@ $defs:
     additionalProperties: false
     properties:
       denotes:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: Logical target of the unit that the entry designates.
-      gloss: {$ref: 'common.schema.yml#/$defs/text'}
-      body: {$ref: 'common.schema.yml#/$defs/text'}
-      base: {$ref: 'common.schema.yml#/$defs/text'}
-      class: {$ref: 'common.schema.yml#/$defs/ref'}
+      gloss: {$ref: 'common.v1.schema.yml#/$defs/text'}
+      body: {$ref: 'common.v1.schema.yml#/$defs/text'}
+      base: {$ref: 'common.v1.schema.yml#/$defs/text'}
+      class: {$ref: 'common.v1.schema.yml#/$defs/ref'}
       name:
         type: string
         pattern: '^[A-Za-z]+$'
         description: Macro name, a TeX control word.
       entry: {type: boolean, description: Whether the macro takes the optional entry argument.}
-      separator: {$ref: 'common.schema.yml#/$defs/text'}
-      status: {$ref: 'common.schema.yml#/$defs/status'}
-      superseded_by: {$ref: 'common.schema.yml#/$defs/ref'}
+      separator: {$ref: 'common.v1.schema.yml#/$defs/text'}
+      status: {$ref: 'common.v1.schema.yml#/$defs/status'}
+      superseded_by: {$ref: 'common.v1.schema.yml#/$defs/ref'}
       overloads:
         type: array
         minItems: 1
         uniqueItems: true
-        items: {$ref: 'common.schema.yml#/$defs/id'}
+        items: {$ref: 'common.v1.schema.yml#/$defs/id'}
         description: Entries of the composed notation printing the same body on purpose.
       alternatives:
         type: array
@@ -55,6 +55,6 @@ $defs:
           additionalProperties: false
           required: [body, when]
           properties:
-            body: {$ref: 'common.schema.yml#/$defs/text'}
-            when: {$ref: 'common.schema.yml#/$defs/contexts'}
+            body: {$ref: 'common.v1.schema.yml#/$defs/text'}
+            when: {$ref: 'common.v1.schema.yml#/$defs/contexts'}
       metadata: {type: object, description: Fields of the consumer, which Onomasia does not read.}

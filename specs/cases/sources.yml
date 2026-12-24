@@ -5,7 +5,7 @@
 # its meaning for every producer. Three kinds of case follow:
 #
 # - a `value` case gives a value of `sources`, and whether the definition `sources` of
-#   `common.schema.yml` admits it;
+#   `common.v1.schema.yml` admits it;
 # - a `remote` case gives the remote of a repository, null for none, and the `repository` written;
 #   `{root}` stands for the root of the consumer;
 # - a `state` case gives the state of a repository and the files read, and the `dirty` written.

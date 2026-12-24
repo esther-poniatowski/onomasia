@@ -52,10 +52,10 @@ MACRO_LOOKUP = "onomasia:macro-lookup@2"
 """Contract of the macro name of each unit."""
 
 CONTRACT_SCHEMAS = {
-    DENOTES_TARGETS: "denotes-targets.schema.yml",
-    SCOPE_TABLE: "scope-table.schema.yml",
-    MACRO_TABLE: "macro-table.schema.yml",
-    MACRO_LOOKUP: "macro-lookup.schema.yml",
+    DENOTES_TARGETS: "denotes-targets.v3.schema.yml",
+    SCOPE_TABLE: "scope-table.v1.schema.yml",
+    MACRO_TABLE: "macro-table.v2.schema.yml",
+    MACRO_LOOKUP: "macro-lookup.v2.schema.yml",
 }
 """Packaged schema of each contract."""
 

@@ -977,12 +977,12 @@ EXAMPLED = [name for name, schema in sorted(_schemas().items()) if "examples" in
 
 def test_the_schemas_published_with_the_targets_carry_examples() -> None:
     assert EXAMPLED == [
-        "denotes-targets.schema.yml",
-        "glossary.schema.yml",
-        "macro-lookup.schema.yml",
-        "macro-table.schema.yml",
-        "notation.schema.yml",
-        "overlay.schema.yml",
+        "denotes-targets.v3.schema.yml",
+        "glossary.v2.schema.yml",
+        "macro-lookup.v2.schema.yml",
+        "macro-table.v2.schema.yml",
+        "notation.v2.schema.yml",
+        "overlay.v2.schema.yml",
     ]
 
 
@@ -997,13 +997,13 @@ def test_schema_validates_its_examples(name: str) -> None:
     ("name", "invalid", "pointer"),
     [
         (
-            "glossary.schema.yml",
+            "glossary.v2.schema.yml",
             {"from": {"repository": LIBRARY, "id": "base", "unit": "x"}},
             "/imports/0/from",
         ),
-        ("glossary.schema.yml", {"from": {"repository": LIBRARY}}, "/imports/0/from"),
+        ("glossary.v2.schema.yml", {"from": {"repository": LIBRARY}}, "/imports/0/from"),
         (
-            "notation.schema.yml",
+            "notation.v2.schema.yml",
             {"from": {"repository": LIBRARY, "id": "x"}, "as": "BAD"},
             "/imports/0/as",
         ),
@@ -1015,9 +1015,9 @@ def test_schema_rejects_an_import_naming_no_record(name: str, invalid: dict, poi
 
 
 def test_notation_of_version_2_requires_a_unit_under_denotes() -> None:
-    example = yaml.safe_load(yaml.safe_dump(_schemas()["notation.schema.yml"]["examples"][0]))
+    example = yaml.safe_load(yaml.safe_dump(_schemas()["notation.v2.schema.yml"]["examples"][0]))
     example["entries"]["w-x"]["denotes"] = {"id": "example-model"}
-    errors = SchemaValidator().contract_errors("notation.schema.yml", example)
+    errors = SchemaValidator().contract_errors("notation.v2.schema.yml", example)
     assert "/entries/w-x/denotes" in {pointer for pointer, _ in errors}
 
 
@@ -1033,19 +1033,19 @@ def test_the_registered_schemas_declare_their_target_fields() -> None:
             node = node[key]
         return node
 
-    for name in ("glossary.schema.yml", "notation.schema.yml", "overlay.schema.yml"):
+    for name in ("glossary.v2.schema.yml", "notation.v2.schema.yml", "overlay.v2.schema.yml"):
         assert schemas[name]["x-identifier"] == "id"
     for name, contract in (
-        ("glossary.schema.yml", "onomasia:glossary"),
-        ("notation.schema.yml", "onomasia:notation"),
+        ("glossary.v2.schema.yml", "onomasia:glossary"),
+        ("notation.v2.schema.yml", "onomasia:notation"),
     ):
         assert at(name, "properties", "imports", "items", "properties", "from")[
             "x-target-contract"
         ] == [contract]
-    assert at("overlay.schema.yml", "properties", "overlays")["x-target-contract"] == [
+    assert at("overlay.v2.schema.yml", "properties", "overlays")["x-target-contract"] == [
         "onomasia:notation"
     ]
-    denotes = at("notation.schema.yml", "$defs", "entry", "properties", "denotes")
+    denotes = at("notation.v2.schema.yml", "$defs", "entry", "properties", "denotes")
     assert denotes["$ref"].endswith("#/$defs/target") and "x-target-contract" not in denotes
 
 

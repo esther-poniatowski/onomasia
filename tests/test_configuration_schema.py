@@ -1,7 +1,7 @@
 """
 Tests that the published schema of the configuration and its parser agree.
 
-The schema `configuration.schema.yml` states the format `onomasia:configuration@1`, which the
+The schema `configuration.v1.schema.yml` states the format `onomasia:configuration@1`, which the
 parser of `onomasia.configuration` reads. Each case changes one valid configuration, and both
 readers give the same verdict on it. The verdicts derive from the parser, whose error must name
 the key of the case, so that no case is rejected for another reason. The cases that the schema
@@ -23,7 +23,7 @@ from onomasia.issues import Severity, default_severities, packaged_defaults
 from onomasia.records.model import RecordKind
 from onomasia.records.validation import SchemaValidator
 
-SCHEMA = "configuration.schema.yml"
+SCHEMA = "configuration.v1.schema.yml"
 """Identifier of the schema of the configuration, and name of its file."""
 
 type Change = Mapping[str, object]

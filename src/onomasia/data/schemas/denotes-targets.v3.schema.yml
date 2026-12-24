@@ -5,14 +5,14 @@
 # names a unit of the repository reading the document. Onomasia matches a unit to an entry by its
 # normalized target.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: denotes-targets.schema.yml
+$id: denotes-targets.v3.schema.yml
 title: Denotes targets
 type: object
 additionalProperties: false
 required: [_schema, sources, targets]
 properties:
   _schema: {const: 'onomasia:denotes-targets@3'}
-  sources: {$ref: 'common.schema.yml#/$defs/sources'}
+  sources: {$ref: 'common.v1.schema.yml#/$defs/sources'}
   targets:
     type: array
     items:

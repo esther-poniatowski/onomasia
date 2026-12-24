@@ -53,7 +53,7 @@ def test_every_case_has_one_kind() -> None:
 def test_value_case(case: dict[str, Any]) -> None:
     """The schema of the contracts admits a value of `sources` exactly when the case says so."""
     document = {"_schema": SCOPE_TABLE, "sources": case["value"], "audiences": {}}
-    errors = list(SchemaValidator().contract_errors("scope-table.schema.yml", document))
+    errors = list(SchemaValidator().contract_errors("scope-table.v1.schema.yml", document))
     assert (not errors) is case["expect"]["valid"], errors
 
 

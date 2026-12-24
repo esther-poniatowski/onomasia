@@ -33,7 +33,7 @@ The packaged file `data/defaults.yml` supplies the vocabulary, the typography an
 
 ## Keys
 
-The schema `configuration.schema.yml`, in the package folder `data/schemas`, publishes the contract `onomasia:configuration@1`, against which a consumer can validate its `onomasia.yml`.
+The schema `configuration.v1.schema.yml`, in the package folder `data/schemas`, publishes the contract `onomasia:configuration@1`, against which a consumer can validate its `onomasia.yml`.
 
 The file names its format under `_schema: onomasia:configuration@1`, as its first key, then declares seven optional sections, whose keys are the following:
 

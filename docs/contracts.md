@@ -11,10 +11,10 @@ The contracts of Onomasia fix the documents exchanged between Onomasia and the o
 
 | Contract | Producer | Consumers | Schema |
 | --- | --- | --- | --- |
-| `onomasia:denotes-targets@3` | Gnomon | Onomasia | `denotes-targets.schema.yml` |
-| `onomasia:scope-table@1` | Ekthesis | the checks of texts of Onomasia | `scope-table.schema.yml` |
-| `onomasia:macro-table@2` | Onomasia | Gnomon | `macro-table.schema.yml` |
-| `onomasia:macro-lookup@2` | Onomasia | the views of Gnomon, the documents rendered by Ekthesis | `macro-lookup.schema.yml` |
+| `onomasia:denotes-targets@3` | Gnomon | Onomasia | `denotes-targets.v3.schema.yml` |
+| `onomasia:scope-table@1` | Ekthesis | the checks of texts of Onomasia | `scope-table.v1.schema.yml` |
+| `onomasia:macro-table@2` | Onomasia | Gnomon | `macro-table.v2.schema.yml` |
+| `onomasia:macro-lookup@2` | Onomasia | the views of Gnomon, the documents rendered by Ekthesis | `macro-lookup.v2.schema.yml` |
 
 ## Common fields
 

@@ -4,7 +4,7 @@
 # or by a logical target into another repository. The file overlay.v1.schema.yml keeps
 # onomasia:overlay@1, which Onomasia still reads.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: overlay.schema.yml
+$id: overlay.v2.schema.yml
 title: Overlay
 type: object
 additionalProperties: false
@@ -13,9 +13,9 @@ x-identifier: id
 required: [_schema, id, overlays]
 properties:
   _schema: {const: 'onomasia:overlay@2'}
-  id: {$ref: 'common.schema.yml#/$defs/id'}
+  id: {$ref: 'common.v1.schema.yml#/$defs/id'}
   overlays:
-    $ref: 'common.schema.yml#/$defs/import-source'
+    $ref: 'common.v1.schema.yml#/$defs/import-source'
     description: The notation that the overlay changes, by its identifier or by a logical target.
     # The record named by a target follows a notation contract, which the check of the targets of
     # Anagraphe verifies.
@@ -23,19 +23,19 @@ properties:
   metadata: {type: object, description: Fields of the consumer, which Onomasia does not read.}
   classes:
     type: object
-    propertyNames: {$ref: 'common.schema.yml#/$defs/id'}
-    additionalProperties: {$ref: 'common.schema.yml#/$defs/class'}
+    propertyNames: {$ref: 'common.v1.schema.yml#/$defs/id'}
+    additionalProperties: {$ref: 'common.v1.schema.yml#/$defs/class'}
   entries:
     type: object
-    propertyNames: {$ref: 'common.schema.yml#/$defs/id'}
+    propertyNames: {$ref: 'common.v1.schema.yml#/$defs/id'}
     additionalProperties:
       type: object
       additionalProperties: false
       minProperties: 1
       properties:
-        body: {$ref: 'common.schema.yml#/$defs/text'}
-        base: {$ref: 'common.schema.yml#/$defs/text'}
-        class: {$ref: 'common.schema.yml#/$defs/ref'}
+        body: {$ref: 'common.v1.schema.yml#/$defs/text'}
+        base: {$ref: 'common.v1.schema.yml#/$defs/text'}
+        class: {$ref: 'common.v1.schema.yml#/$defs/ref'}
 examples:
   - _schema: 'onomasia:overlay@2'
     id: variant

@@ -2,7 +2,7 @@
 # The schemas fix the structure of a record; the value sets of a consumer, such as its statuses
 # and its contexts, are checked against its vocabulary instead.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: common.schema.yml
+$id: common.v1.schema.yml
 title: Common definitions of Onomasia
 
 $defs:

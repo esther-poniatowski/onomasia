@@ -4,7 +4,7 @@
 # Merismos or on another value of the file, such as a path naming no file or a default status
 # absent from the statuses. The tests of tests/test_configuration_schema.py hold both together.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: configuration.schema.yml
+$id: configuration.v1.schema.yml
 title: Configuration
 description: Configuration of a consumer, whose seven sections are each optional.
 type: object
@@ -47,7 +47,7 @@ properties:
         additionalProperties: {$ref: '#/$defs/status'}
         description: Each status, with its requirement of a replacement and its effect on texts.
       default_status:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: The status of an entry declaring none, among the statuses.
       contexts:
         type: [object, 'null']
@@ -65,17 +65,17 @@ properties:
     required: [base_placeholder, macro_prefix, digit_names, maximum_parameters]
     properties:
       base_placeholder:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: The placeholder of the base in a template.
       macro_prefix:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: The prefix of derived macro names.
       digit_names:
         type: array
         minItems: 10
         maxItems: 10
         items:
-          $ref: 'common.schema.yml#/$defs/text'
+          $ref: 'common.v1.schema.yml#/$defs/text'
           # Any ASCII character other than a letter. The parser also rejects the characters beyond
           # ASCII that are no letters, which no pattern states alike in every regular expression
           # dialect.
@@ -182,7 +182,7 @@ properties:
     required: [anagraphe, paths]
     properties:
       anagraphe:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: >-
           The configuration of Anagraphe, relative to the root, whose section bindings names the
           keys of the roles onomasia.glossary, onomasia.notation and onomasia.audiences.
@@ -195,7 +195,7 @@ properties:
         items: {$ref: '#/$defs/inner-glob'}
         description: The globs or folders left out of the texts; none by default.
       scope_table:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: >-
           The scope table relating the audiences, relative to the root. When absent, each audience
           relates to itself only, and no audience is checked.
@@ -213,7 +213,7 @@ properties:
         $ref: '#/$defs/optional-texts'
         description: The words admitted, one at most, before the slot of a frame.
       syntax:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: >-
           The syntax file of Merismos for the Markdown dialect; the packaged Obsidian syntax by
           default.
@@ -236,12 +236,12 @@ properties:
 $defs:
   texts:
     type: array
-    items: {$ref: 'common.schema.yml#/$defs/text'}
+    items: {$ref: 'common.v1.schema.yml#/$defs/text'}
   optional-texts:
     type: [array, 'null']
-    items: {$ref: 'common.schema.yml#/$defs/text'}
+    items: {$ref: 'common.v1.schema.yml#/$defs/text'}
   inner-glob:
-    $ref: 'common.schema.yml#/$defs/text'
+    $ref: 'common.v1.schema.yml#/$defs/text'
     description: A glob staying below the root, so neither absolute nor holding a segment `..`.
     not: {pattern: '^/|(?:^|/)\.\.(?![^/])'}
   limit:
@@ -283,7 +283,7 @@ $defs:
         enum: [macro-table, macro-lookup, latex-package, mathjax-preamble, python-expander]
         description: The product written.
       path:
-        $ref: 'common.schema.yml#/$defs/text'
+        $ref: 'common.v1.schema.yml#/$defs/text'
         description: The file written, relative to the root.
       notations:
         $ref: '#/$defs/texts'

@@ -1,21 +1,21 @@
 # Contract onomasia:scope-table@1: the ancestors and the descendants of each audience, generated
 # by another tool. Onomasia reads from it the audiences whose lexical rules bind a text.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: scope-table.schema.yml
+$id: scope-table.v1.schema.yml
 title: Scope table
 type: object
 additionalProperties: false
 required: [_schema, sources, audiences]
 properties:
   _schema: {const: 'onomasia:scope-table@1'}
-  sources: {$ref: 'common.schema.yml#/$defs/sources'}
+  sources: {$ref: 'common.v1.schema.yml#/$defs/sources'}
   audiences:
     type: object
-    propertyNames: {$ref: 'common.schema.yml#/$defs/id'}
+    propertyNames: {$ref: 'common.v1.schema.yml#/$defs/id'}
     additionalProperties:
       type: object
       additionalProperties: false
       required: [ancestors, descendants]
       properties:
-        ancestors: {type: array, items: {$ref: 'common.schema.yml#/$defs/id'}}
-        descendants: {type: array, items: {$ref: 'common.schema.yml#/$defs/id'}}
+        ancestors: {type: array, items: {$ref: 'common.v1.schema.yml#/$defs/id'}}
+        descendants: {type: array, items: {$ref: 'common.v1.schema.yml#/$defs/id'}}

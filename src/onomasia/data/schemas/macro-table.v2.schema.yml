@@ -2,17 +2,17 @@
 # normalized logical target of its unit. Onomasia generates it, and a reader takes from it the
 # target and the class of each entry.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: macro-table.schema.yml
+$id: macro-table.v2.schema.yml
 title: Macro table
 type: object
 additionalProperties: false
 required: [_schema, sources, notations, overlays, entries]
 properties:
   _schema: {const: 'onomasia:macro-table@2'}
-  sources: {$ref: 'common.schema.yml#/$defs/sources'}
-  inputs: {$ref: 'common.schema.yml#/$defs/inputs'}
-  notations: {type: array, items: {$ref: 'common.schema.yml#/$defs/id'}}
-  overlays: {type: array, items: {$ref: 'common.schema.yml#/$defs/id'}}
+  sources: {$ref: 'common.v1.schema.yml#/$defs/sources'}
+  inputs: {$ref: 'common.v1.schema.yml#/$defs/inputs'}
+  notations: {type: array, items: {$ref: 'common.v1.schema.yml#/$defs/id'}}
+  overlays: {type: array, items: {$ref: 'common.v1.schema.yml#/$defs/id'}}
   entries:
     type: array
     items:
@@ -20,12 +20,12 @@ properties:
       additionalProperties: false
       required: [id, notation, target, name, body, arity, entry, binder, list, separator, class]
       properties:
-        id: {$ref: 'common.schema.yml#/$defs/id'}
-        notation: {$ref: 'common.schema.yml#/$defs/id'}
+        id: {$ref: 'common.v1.schema.yml#/$defs/id'}
+        notation: {$ref: 'common.v1.schema.yml#/$defs/id'}
         target:
           description: The normalized target of the unit of the entry, null for an entry denoting none.
           oneOf:
-            - {$ref: 'common.schema.yml#/$defs/unit-target'}
+            - {$ref: 'common.v1.schema.yml#/$defs/unit-target'}
             - {type: 'null'}
         name: {type: string, pattern: '^[A-Za-z]+$'}
         body: {type: string, minLength: 1}

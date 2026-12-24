@@ -3,16 +3,16 @@
 # unit with its name, ordered by the repository, the identifier and the unit of the target, so a
 # reader builds its own map by comparing normalized targets. Onomasia generates it; views read it.
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: macro-lookup.schema.yml
+$id: macro-lookup.v2.schema.yml
 title: Macro lookup
 type: object
 additionalProperties: false
 required: [_schema, sources, notations, targets]
 properties:
   _schema: {const: 'onomasia:macro-lookup@2'}
-  sources: {$ref: 'common.schema.yml#/$defs/sources'}
-  inputs: {$ref: 'common.schema.yml#/$defs/inputs'}
-  notations: {type: array, items: {$ref: 'common.schema.yml#/$defs/id'}}
+  sources: {$ref: 'common.v1.schema.yml#/$defs/sources'}
+  inputs: {$ref: 'common.v1.schema.yml#/$defs/inputs'}
+  notations: {type: array, items: {$ref: 'common.v1.schema.yml#/$defs/id'}}
   targets:
     type: array
     items:
@@ -20,7 +20,7 @@ properties:
       additionalProperties: false
       required: [target, name]
       properties:
-        target: {$ref: 'common.schema.yml#/$defs/unit-target'}
+        target: {$ref: 'common.v1.schema.yml#/$defs/unit-target'}
         name: {type: string, pattern: '^[A-Za-z]+$'}
 examples:
   - _schema: 'onomasia:macro-lookup@2'
