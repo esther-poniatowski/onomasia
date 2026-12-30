@@ -34,7 +34,7 @@ class FixedProvenance:
         return (SOURCE,)
 
 
-ANAGRAPHE = "_schema: anagraphe:configuration@3\nrepository:\n  id: vault\n"
+ANAGRAPHE = "_schema: anagraphe:configuration@4\nrepository:\n  id: vault\n"
 """Manifest of the consumer, whose identifier normalizes the targets of its notation."""
 
 
@@ -326,7 +326,7 @@ PLANTED = {
         "/entries/set-of",
     ),
     "unnormalized-target": (
-        {"anagraphe.yml": "_schema: anagraphe:configuration@3\n"},
+        {"anagraphe.yml": "_schema: anagraphe:configuration@4\n"},
         "/entries/w-x/denotes",
     ),
     "macro-cycle": (

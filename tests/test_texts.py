@@ -16,7 +16,7 @@ from onomasia.errors import ConfigurationError
 from onomasia.service import check_records
 
 ANAGRAPHE = {
-    "_schema": "anagraphe:configuration@3",
+    "_schema": "anagraphe:configuration@4",
     "bindings": {
         "index": "_index.md",
         "roles": {

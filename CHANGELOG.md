@@ -67,6 +67,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Merismos at commit `feb6654`, which reads Markdown as observed in Obsidian 1.15.0, and Anagraphe at commit `97a5850`, after its release `v0.3.1`, which pins the same Merismos and reads its configuration under the key `_schema`.
 - Hodegos at commit `a151a28`, which searches `config/`, reads no declaration of the project, and no longer requires PyYAML. Onomasia declares PyYAML itself.
 - `anagraphe-read` 0.5.0 at commit `107a80b`, whose Kleisis `b098f5e` pins the same Hodegos, and Elenchos at commit `33160b2` for the tests. The configuration of Kleisis reads the schemas of Anagraphe at `107a80b`, unchanged since `f0dd917`, so the schema registry is unchanged.
+- Hodegos at its release `v0.1.0` (commit `8b79cee`). Its version satisfies the range `>=0.1,<1` of the three tools below.
+- `anagraphe-read` 0.20.0 at commit `3be9614`, Kleisis at commit `9a80d40` and Elenchos at commit `bdfcd68`, whose earlier commits pinned Hodegos at `a151a28`. Version 0.20.0 of `anagraphe-read` reads only the format `anagraphe:configuration@4`, so the tests write their configurations of Anagraphe in that format. The configuration of Kleisis reads the schemas of Anagraphe at `3be9614`. The addressing schema is unchanged there, so the schema registry is unchanged.
 
 ### Added
 

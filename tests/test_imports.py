@@ -126,7 +126,7 @@ def _state(
                 configuration
                 if configuration is not None
                 else {
-                    "_schema": "anagraphe:configuration@3",
+                    "_schema": "anagraphe:configuration@4",
                     "repository": identity if identity is not None else {"id": repository},
                     "targets": {},
                     "records": {},
@@ -187,7 +187,7 @@ def _consumer(
     shutil.copytree(Path(str(resources.files("onomasia") / "data" / "schemas")), root / "schemas")
     files: dict[str, object] = {
         "anagraphe.yml": {
-            "_schema": "anagraphe:configuration@3",
+            "_schema": "anagraphe:configuration@4",
             "repository": {"id": CONSUMER},
             "targets": {"records": {"registry": REGISTRY}},
             "resolution": {
@@ -453,7 +453,7 @@ PLANTED: dict[str, tuple[object, object, tuple[str, str]]] = {
         _target("base"),
         _states(
             configuration={
-                "_schema": "anagraphe:configuration@3",
+                "_schema": "anagraphe:configuration@4",
                 "repository": {"id": LIBRARY},
                 "targets": {},
             }
