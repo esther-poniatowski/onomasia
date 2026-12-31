@@ -15,57 +15,48 @@ sarif_log(issues, stopped) -> dict
     Write the findings log of a run.
 """
 
-from typing import Any, Sequence
-from urllib.parse import quote
+from typing import Any, Literal, Sequence
+
+import elenchos_profile as profile
 
 from . import __version__
-from .issues import Issue, packaged_defaults
+from .issues import Issue, Severity, packaged_defaults
 
 TOOL = "onomasia"
 """Driver name of the log, the first component of each identity."""
 
-SARIF_SCHEMA = (
-    "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
-)
-"""Schema URI of SARIF 2.1.0, errata 01."""
+_LEVELS: dict[Severity, Literal["error", "warning"]] = {
+    Severity.ERROR: "error",
+    Severity.WARNING: "warning",
+}
+"""Level of the result of an issue; the sink records no issue of severity `off`."""
 
 
-def _rules() -> list[dict[str, Any]]:
-    """Return one descriptor per check of the catalog, with its gloss and default severity."""
+def _tool() -> profile.Tool:
+    """Return the driver, with one rule per check of the catalog and its default severity."""
     checks = packaged_defaults()["checks"]
     assert isinstance(checks, dict)
-    return [
-        {
-            "id": check,
-            "shortDescription": {"text": entry["gloss"]},
-            "defaultConfiguration": {"level": entry["severity"]},
-        }
-        for check, entry in checks.items()
-    ]
+    return profile.Tool(
+        name=TOOL,
+        version=__version__,
+        rules=[
+            profile.Rule(check, entry["gloss"], entry["severity"])
+            for check, entry in checks.items()
+        ],
+    )
 
 
-def _result(issue: Issue) -> dict[str, Any]:
-    """Write one issue as a result of the profile."""
-    locus = issue.pointer or issue.locus
-    resource = "path:" + issue.resource.replace("%", "%25").replace("#", "%23")
-    location: dict[str, Any] = {
-        "logicalLocations": [{"name": f"{resource}#{locus}" if locus else resource}]
-    }
-    physical: dict[str, Any] = {
-        "artifactLocation": {"uri": quote(issue.resource), "uriBaseId": "SRCROOT"}
-    }
-    if issue.line is not None:
-        physical["region"] = {"startLine": issue.line}
-    location["physicalLocation"] = physical
-    result: dict[str, Any] = {
-        "ruleId": issue.check,
-        "level": issue.severity.value,
-        "message": {"text": issue.message},
-        "locations": [location],
-    }
-    if issue.discriminator:
-        result["partialFingerprints"] = {"discriminator/v1": issue.discriminator}
-    return result
+def _finding(issue: Issue) -> profile.Finding:
+    """Return the finding of the profile at the record or the text of an issue."""
+    return profile.Finding(
+        rule_id=issue.check,
+        message=issue.message,
+        resource=f"path:{issue.resource}",
+        locus=issue.pointer or issue.locus,
+        region=None if issue.line is None else profile.Region(issue.line),
+        level=_LEVELS[issue.severity],
+        discriminator=issue.discriminator,
+    )
 
 
 def sarif_log(issues: Sequence[Issue], stopped: str | None = None) -> dict[str, Any]:
@@ -82,26 +73,9 @@ def sarif_log(issues: Sequence[Issue], stopped: str | None = None) -> dict[str, 
     Returns
     -------
     dict
-        The log, ready to serialize as JSON.
+        The log in the canonical form of the profile, which `elenchos_profile.log_text` writes as
+        text.
     """
-    run: dict[str, Any] = {
-        "tool": {
-            "driver": {
-                "name": TOOL,
-                "version": __version__,
-                "isComprehensive": True,
-                "rules": _rules(),
-            }
-        },
-        "columnKind": "unicodeCodePoints",
-    }
     if stopped is not None:
-        run["invocations"] = [
-            {
-                "executionSuccessful": False,
-                "toolExecutionNotifications": [{"level": "error", "message": {"text": stopped}}],
-            }
-        ]
-    else:
-        run["results"] = [_result(issue) for issue in issues]
-    return {"version": "2.1.0", "$schema": SARIF_SCHEMA, "runs": [run]}
+        return profile.build_log(_tool(), [], profile.Incomplete([stopped], begun=False))
+    return profile.build_log(_tool(), [_finding(issue) for issue in issues])

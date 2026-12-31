@@ -550,12 +550,43 @@ def test_cli_exits_with_the_status_of_the_issues(tmp_path: Path) -> None:
     assert missing.exit_code == 2
 
 
+def test_the_log_file_of_a_stopped_check_holds_the_canonical_text(tmp_path: Path) -> None:
+    """The file of a check that cannot start holds the text that the writer gives its log.
+
+    The expected text comes from the writer, from the reason of the stop alone: a text read back
+    from the file would keep any order of its members.
+    """
+    from typer.testing import CliRunner
+
+    from elenchos_profile import log_text
+
+    from onomasia.cli import app
+    from onomasia.findings import sarif_log
+
+    output = tmp_path / "logs" / "check.sarif"
+    arguments = [
+        "check",
+        "--root",
+        str(tmp_path / "absent"),
+        "--format",
+        "sarif",
+        "-o",
+        str(output),
+    ]
+    assert CliRunner().invoke(app, arguments).exit_code == 2
+    (notification,) = json.loads(output.read_text(encoding="utf-8"))["runs"][0]["invocations"][0][
+        "toolExecutionNotifications"
+    ]
+    expected = log_text(sarif_log([], notification["message"]["text"]))
+    assert output.read_bytes() == expected.encode("utf-8")
+
+
 def test_cli_writes_a_findings_log_in_the_profile(tmp_path: Path) -> None:
     """With `--format sarif`, both commands write a log that the profile of Elenchos admits, and a
     command that cannot start writes a failed run."""
     from typer.testing import CliRunner
 
-    from elenchos.profile import identities, violations
+    from elenchos_profile import identities, violations
 
     from onomasia.cli import app
 

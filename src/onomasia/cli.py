@@ -21,10 +21,10 @@ typer.Typer
     Library for building CLI applications: https://typer.tiangolo.com/
 """
 
-import json
 from pathlib import Path
 
 import typer
+from elenchos_profile import log_text
 
 from . import info, __version__
 from .configuration import Configuration, discover_configuration, load_configuration
@@ -61,7 +61,7 @@ def _report(
     could not start."""
     if output_format == "sarif":
         log = sarif_log(issues, stopped or None)
-        text = json.dumps(log, indent=2, ensure_ascii=False) + "\n"
+        text = log_text(log)
     elif stopped:
         typer.echo(f"error: {stopped}", err=True)
         return
@@ -71,7 +71,7 @@ def _report(
         typer.echo(text, nl=False)
         return
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(text, encoding="utf-8")
+    output.write_bytes(text.encode("utf-8"))
 
 
 def _checked_format(output_format: str) -> None:

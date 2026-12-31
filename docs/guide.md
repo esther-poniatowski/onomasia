@@ -50,7 +50,7 @@ The option `--format sarif` writes the issues as a findings log in the profile o
 onomasia check --root path/to/vault --format sarif --output build/onomasia.sarif
 ```
 
-Each issue becomes one result of the log. The rule of the result is the check, and its level is the severity of the issue. Its locus is the JSON Pointer of the offending value in a record. A defect in a text takes a typed locus and a line instead. The typed locus `term:<glossary>` or `symbol:<notation>` names the record that declares the entry used. The form matched in the text separates two defects at one locus. With status 2, the log holds a failed run that states why the command could not run.
+Each issue becomes one result of the log. The rule of the result is the check, and its level is the severity of the issue. Its locus is the JSON Pointer of the offending value in a record. A defect in a text takes a typed locus and a line instead. The typed locus `term:<glossary>` or `symbol:<notation>` names the record that declares the entry used. The form matched in the text separates two defects at one locus. With status 2, the log holds a failed run that states why the command could not run. The package `elenchos-profile` writes the log in the canonical form of the profile. Hence two runs on unchanged records write the same bytes.
 
 ## Checking the texts
 

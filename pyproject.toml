@@ -38,6 +38,8 @@ requires-python = ">=3.12"
 
 dependencies = [
     "anagraphe-read>=0.3,<1",
+    # The findings log is built and written by the writer of the findings profile of Elenchos.
+    "elenchos-profile>=0.3,<1",
     "hodegos<1",
     "jsonschema",
     "merismos>=0.1,<1",

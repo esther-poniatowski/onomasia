@@ -1,6 +1,6 @@
 """Tests of the findings log: each issue written as a result that the profile of Elenchos admits."""
 
-from elenchos.profile import identities, violations
+from elenchos_profile import identities, violations
 
 from onomasia.findings import sarif_log
 from onomasia.issues import Issue, Severity, default_severities

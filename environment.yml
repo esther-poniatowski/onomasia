@@ -32,6 +32,6 @@ dependencies:
       # Development dependency: Kleisis generates `specs/schema-registry.yml` (`kleisis materialize`),
       # at a commit inside the version range that anagraphe-read requires.
       - kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@9a80d4089e2e427bfde354c1cc31c73297f8d551
-      # The tests check the findings log with the profile interface of Elenchos.
-      - elenchos @ git+https://github.com/esther-poniatowski/elenchos.git@bdfcd68eaafbb320f322ebdd534ea9433e81d9da
+      # The findings log is built and written by the writer of the findings profile of Elenchos.
+      - elenchos-profile @ git+https://github.com/esther-poniatowski/elenchos.git@b4dce7bf2a4b2c78103cf19696597565170ac784#subdirectory=packages/profile-python
 variables:
