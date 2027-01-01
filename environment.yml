@@ -26,7 +26,7 @@ dependencies:
   # conda dependency cannot name.
   - pip
   - pip:
-      - anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@3be9614073b7806ccac0be4e6834b6cd6ceda37f#subdirectory=packages/read-python
+      - anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@d7a9636b5a5d630b0406ba49f4d1f987da746fc5#subdirectory=packages/read-python
       - hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@8b79ceea43169478ec1210c5670616b0de665b86
       - merismos @ git+https://github.com/esther-poniatowski/merismos.git@74267731c172676ace9cee9ea224d74d118b1f32
       # Development dependency: Kleisis generates `specs/schema-registry.yml` (`kleisis materialize`),

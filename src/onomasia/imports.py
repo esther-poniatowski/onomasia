@@ -1,6 +1,6 @@
 """
 Imports across repositories: the limits of an import closure, the port reading the source of an
-import, and its adapter over the repository opened by the read package of Anagraphe.
+import, and its adapter over the repository reader of Anagraphe.
 
 An import of `onomasia:glossary@2` or `onomasia:notation@2` may name its source by a logical target
 into another repository. The composer reads such a source through a `SourceReader`, so that the
@@ -40,7 +40,7 @@ from anagraphe_read import (
     Finding,
     Outcome,
     RecordRead,
-    Repository,
+    RepositoryReader,
     Resolution,
     Target,
 )
@@ -127,22 +127,22 @@ class AnagrapheSources:
     """
     Reader resolving each target through the repository of the consumer.
 
-    The repository builds its resolution context and its resolver at the first target, so that a
+    The reader builds its resolution context and its resolver at the first target, so that a
     consumer importing from no other repository reads neither its submodules nor its states. Each
     record is read once per run, keyed by its repository, its commit and its path.
 
     Parameters
     ----------
-    repository : Repository
-        Repository of the consumer, opened by the read package of Anagraphe with its provider.
+    reader : RepositoryReader
+        Reader of the consumer's repository, opened with its state provider.
     validator : SchemaValidator
         Validator of the formats, applied to each record read.
     sink : IssueSink
         Collector of the issues of the records read, each reported at the location of its record.
     """
 
-    def __init__(self, repository: Repository, validator: SchemaValidator, sink: IssueSink) -> None:
-        self._repository = repository
+    def __init__(self, reader: RepositoryReader, validator: SchemaValidator, sink: IssueSink) -> None:
+        self._reader = reader
         self._validator = validator
         self._sink = sink
         self._reads: dict[tuple[str, str, str, RecordKind], SourceRead] = {}
@@ -156,7 +156,7 @@ class AnagrapheSources:
             If the resolution context of the consumer selects two states of one repository.
         """
         try:
-            resolution = self._repository.resolve(target)
+            resolution = self._reader.resolve(target)
         except AnagrapheConfigurationError as error:
             raise ConfigurationError(f"the resolution of imports: {error}") from error
         if resolution.outcome is Outcome.LOCAL:
@@ -178,7 +178,7 @@ class AnagrapheSources:
 
     def _record(self, resolution: Resolution, kind: RecordKind) -> SourceRead:
         """Read the record of a resolved target, verified by the resolver, then by its schema."""
-        read: RecordRead = self._repository.read(resolution, ((kind.contract,),))
+        read: RecordRead = self._reader.read(resolution, ((kind.contract,),))
         findings = _findings(read.findings, read.data is not None)
         if read.data is None or any(finding.blocking for finding in findings):
             return SourceRead(None, findings)

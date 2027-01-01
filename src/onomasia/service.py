@@ -35,7 +35,7 @@ from pathlib import Path
 import tempfile
 
 from anagraphe_read import ConfigurationError as AnagrapheConfigurationError
-from anagraphe_read import Repository, StateProvider, Target, git_provider, open_repository
+from anagraphe_read import RepositoryReader, StateProvider, Target, git_provider, open_repository
 import yaml
 
 from .checks import CheckContext, run_record_checks
@@ -95,7 +95,7 @@ def default_provider() -> StateProvider:
     return git_provider()
 
 
-def _repository(configuration: Configuration, provider: StateProvider | None) -> Repository:
+def _open_reader(configuration: Configuration, provider: StateProvider | None) -> RepositoryReader:
     """Open the repository of the consumer through the read package of Anagraphe.
 
     The configuration of Anagraphe is the file named by the section `texts`, else `anagraphe.yml`
@@ -118,7 +118,7 @@ def _repository(configuration: Configuration, provider: StateProvider | None) ->
         raise ConfigurationError(f"the configuration of Anagraphe: {error}") from error
 
 
-def _identifier(repository: Repository) -> str | None:
+def _identifier(reader: RepositoryReader) -> str | None:
     """Return the identifier of the consumer, None when its repository has no identity.
 
     Raises
@@ -127,7 +127,7 @@ def _identifier(repository: Repository) -> str | None:
         If the former identifiers of the consumer list its identifier.
     """
     try:
-        return repository.identity.id
+        return reader.identity.id
     except AnagrapheConfigurationError as error:
         raise ConfigurationError(f"the identity of the repository: {error}") from error
 
@@ -151,17 +151,17 @@ def _checked(
     source: RecordSource | None,
     sink: IssueSink,
     validator: SchemaValidator,
-    repository: Repository,
+    reader: RepositoryReader,
 ) -> Composer:
     """Load, compose and check the records of a consumer, returning the composer."""
     root = configuration.root
     source = source or FileRecordSource(root, configuration.records)
-    identifier = _identifier(repository)
+    identifier = _identifier(reader)
     composer = Composer(
         load_records(source, validator, sink, identifier),
         sink,
         repository=identifier,
-        sources=AnagrapheSources(repository, validator, sink),
+        sources=AnagrapheSources(reader, validator, sink),
         limits=configuration.imports,
     )
     notations = _compositions(composer, RecordKind.NOTATION)
@@ -225,11 +225,11 @@ def check_records(
         If the configuration of Anagraphe or the resolution context of the root is invalid.
     """
     sink = IssueSink(configuration.severities)
-    repository = _repository(configuration, provider)
-    composer, signatures, _ = _assemble(configuration, source, None, sink, repository)
+    reader = _open_reader(configuration, provider)
+    composer, signatures, _ = _assemble(configuration, source, None, sink, reader)
     if configuration.texts is not None:
         _check_texts(
-            configuration, composer, signatures, bindings or AnagrapheBindings(repository), sink
+            configuration, composer, signatures, bindings or AnagrapheBindings(reader), sink
         )
     return _sorted(sink)
 
@@ -364,7 +364,7 @@ def _assemble(
     source: RecordSource | None,
     provenance: ProvenanceProvider | None,
     sink: IssueSink,
-    repository: Repository,
+    reader: RepositoryReader,
 ) -> tuple[Composer, dict[Target, TargetSignature], list[tuple[Path, str | None]]]:
     """Check the records, read the inputs, and compute the text of each output, writing nothing;
     return the composer and the signatures, for the checks of texts.
@@ -375,13 +375,13 @@ def _assemble(
     validator = SchemaValidator()
     root = configuration.root
     recording = _RecordingSource(source or FileRecordSource(root, configuration.records))
-    composer = _checked(configuration, recording, sink, validator, repository)
+    composer = _checked(configuration, recording, sink, validator, reader)
     signatures = read_signatures(
         configuration.build.denotes_targets,
         configuration.root,
         validator,
         sink,
-        repository=_identifier(repository),
+        repository=_identifier(reader),
     )
     files = [
         root / configuration.resource,
@@ -428,9 +428,9 @@ def build_outputs(
         If the configuration of Anagraphe or the resolution context of the root is invalid.
     """
     sink = IssueSink(configuration.severities)
-    repository = _repository(configuration, provider)
+    reader = _open_reader(configuration, provider)
     _, _, contents = _assemble(
-        configuration, source, provenance or GitProvenance(), sink, repository
+        configuration, source, provenance or GitProvenance(), sink, reader
     )
     if sink.has_errors():
         return BuildResult(_sorted(sink), ())

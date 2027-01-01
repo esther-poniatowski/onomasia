@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from anagraphe_read import ConfigurationError as AnagrapheConfigurationError
-from anagraphe_read import Repository, Role
+from anagraphe_read import RepositoryReader, Role
 
 from ..errors import ConfigurationError
 
@@ -85,8 +85,8 @@ class AnagrapheBindings:
 
     Parameters
     ----------
-    repository : Repository
-        Repository of the consumer, whose Anagraphe configuration names in its section `bindings`
+    reader : RepositoryReader
+        Reader of the consumer's repository, whose configuration names in its section `bindings`
         the key of each role.
 
     Raises
@@ -95,11 +95,11 @@ class AnagrapheBindings:
         If the Anagraphe configuration declares no section `bindings`.
     """
 
-    def __init__(self, repository: Repository) -> None:
-        if repository.configuration.bindings is None:
+    def __init__(self, reader: RepositoryReader) -> None:
+        if reader.configuration.bindings is None:
             raise ConfigurationError("the configuration of Anagraphe declares no section bindings")
-        self._repository = repository
-        self._roles = frozenset(repository.roles)
+        self._reader = reader
+        self._roles = frozenset(reader.roles)
 
     def binding(self, resource: str) -> TextBinding:
         """Return the bindings of a text, each role merged by `override`."""
@@ -114,7 +114,7 @@ class AnagrapheBindings:
         if role not in self._roles:
             return ()
         try:
-            binding = self._repository.bindings(resource, Role(role))
+            binding = self._reader.bindings(resource, Role(role))
         except AnagrapheConfigurationError as error:
             raise ConfigurationError(f"the bindings of {resource}: {error}") from error
         return tuple(

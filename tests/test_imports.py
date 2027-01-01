@@ -246,13 +246,13 @@ def _composer(root: Path, provider: StateProvider) -> tuple[Composer, IssueSink]
     configuration = load_configuration(root, root / "onomasia.yml")
     sink = IssueSink(configuration.severities)
     validator = SchemaValidator()
-    opened = open_repository(root, provider=provider)
-    repository = opened.identity.id
+    reader = open_repository(root, provider=provider)
+    repository = reader.identity.id
     composer = Composer(
         load_records(FileRecordSource(root, configuration.records), validator, sink, repository),
         sink,
         repository=repository,
-        sources=AnagrapheSources(opened, validator, sink),
+        sources=AnagrapheSources(reader, validator, sink),
         limits=configuration.imports,
     )
     return composer, sink
